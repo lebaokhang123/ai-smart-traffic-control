@@ -36,12 +36,12 @@
 ## 3. Minh họa chuyển đổi bằng mock
 
 Xem mã minh họa và unit test (chỉ dùng mock, không gọi mạng hay ESP8266):
-- [ai/scripts/mock_backend_adapter.py](scripts/mock_backend_adapter.py)
-- [ai/tests/test_backend_adapter.py](tests/test_backend_adapter.py)
+- [ai/engine/scripts/mock_backend_adapter.py](scripts/mock_backend_adapter.py)
+- [ai/engine/tests/test_backend_adapter.py](tests/test_backend_adapter.py)
 
 Chạy kiểm thử:
 ```powershell
-.\ai\.venv\Scripts\python.exe -m unittest discover -s ai/tests -p "test_*.py" -v
+.\ai\.venv\Scripts\python.exe -m unittest discover -s ai/engine/tests -p "test_*.py" -v
 ```
 
 ## 4. Điểm cần nhóm Backend xác nhận ở D01

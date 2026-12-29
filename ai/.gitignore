@@ -24,22 +24,33 @@ kaggle.json
 credentials*.json
 secrets*.json
 secrets.toml
-configs/local*
-configs/*.local.*
+**/configs/local*
+**/configs/*.local.*
 *.local.yaml
 *.local.yml
 *.local.json
 
-# Third-party reference repositories and papers
-/references/
+# AI datasets, manifests, references, and visual samples
+/dataset/raw/*
+/dataset/processed/*
+/dataset/manifests/*
+/dataset/visual_samples/*
+/dataset/references/*
+!/dataset/raw/.gitkeep
+!/dataset/processed/.gitkeep
+!/dataset/manifests/.gitkeep
+!/dataset/visual_samples/.gitkeep
+!/dataset/references/.gitkeep
 
-# AI artifacts and experiment logs
-/data/*
-/weights/*
-/outputs/*
-!/data/.gitkeep
-!/weights/.gitkeep
-!/outputs/.gitkeep
+# Model weights and checkpoints
+/models/*
+!/models/.gitkeep
+!/models/README.md
+
+# Benchmark & training experiment outputs
+/benchmark/outputs/*
+/training/outputs/*
+/training/checkpoints/*
 runs/
 logs/
 *.log

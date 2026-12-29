@@ -213,15 +213,15 @@ def main() -> int:
     parser.add_argument("--count", type=int, required=True, help="Number of images to select and download.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--mapping", type=Path, default=Path("ai/configs/classes_v1.json"))
+    parser.add_argument("--mapping", type=Path, default=Path("ai/dataset/configs/classes_v1.json"))
     parser.add_argument("--list-only", action="store_true", help="Only write selection JSON, do not download.")
     args = parser.parse_args()
 
     split_dir = "UVH-26-Train" if args.split == "train" else "UVH-26-Val"
     json_name = "UVH-26-MV-Train.json" if args.split == "train" else "UVH-26-MV-Val.json"
-    raw_root = args.root / "data" / "raw" / "uvh26"
+    raw_root = args.root / "dataset" / "raw" / "uvh26"
     coco_path = raw_root / split_dir / json_name
-    sel_dir = args.root / "data" / "manifests"
+    sel_dir = args.root / "dataset" / "manifests"
     index_path = sel_dir / "uvh26_repo_index.json"
 
     repo_index = get_or_build_repo_index(index_path)

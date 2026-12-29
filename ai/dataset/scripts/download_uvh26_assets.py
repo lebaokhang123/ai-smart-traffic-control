@@ -122,7 +122,7 @@ def main() -> int:
     results = {"dataset_repo": DATASET_REPO, "dataset_revision": DATASET_REV, "model_repo": MODEL_REPO, "model_revision": MODEL_REV, "annotations": [], "models": []}
 
     if not args.skip_annotations:
-        ann_root = args.root / "data" / "raw" / "uvh26"
+        ann_root = args.root / "dataset" / "raw" / "uvh26"
         for rel in DATASET_METADATA_FILES:
             url = f"https://huggingface.co/datasets/{DATASET_REPO}/resolve/{DATASET_REV}/{rel}"
             dest = ann_root / rel
@@ -134,7 +134,7 @@ def main() -> int:
             print(f"  -> {info['status']} ({info['size']/1024/1024:.2f} MB) sha256={info['sha256'][:12]}...", flush=True)
 
     if not args.skip_weights:
-        model_root = args.root / "weights" / "uvh26_mv"
+        model_root = args.root / "models" / "uvh26_mv"
         tree_meta = fetch_model_tree_meta(MODEL_REPO, MODEL_REV)
         for rel in MODEL_FILES:
             url = f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REV}/{rel}"
@@ -150,7 +150,7 @@ def main() -> int:
             results["models"].append(info)
             print(f"  -> {info['status']} ({info['size']/1024/1024:.2f} MB) sha256={info['sha256'][:12]}...", flush=True)
 
-    manifest_path = args.root / "data" / "raw" / "uvh26" / "download_assets_manifest.json"
+    manifest_path = args.root / "dataset" / "raw" / "uvh26" / "download_assets_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote manifest: {manifest_path}")

@@ -37,7 +37,7 @@ def fetch_bytes(url: str) -> bytes:
 
 
 def main() -> int:
-    ref_root = Path("ai/references")
+    ref_root = Path("ai/dataset/references")
     ref_root.mkdir(parents=True, exist_ok=True)
     summary = {"repos": {}, "arxiv": {}}
 
