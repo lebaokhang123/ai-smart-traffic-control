@@ -1,0 +1,42 @@
+# Local Python environments and caches
+.venv*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.tmp/
+
+# Credentials and local configuration
+.env*
+*.key
+*.pem
+*.pfx
+*.p12
+credentials*.json
+secrets*.json
+secrets.toml
+
+# AI artifacts and experiment logs
+/data/*
+/weights/*
+/outputs/*
+!/data/.gitkeep
+!/weights/.gitkeep
+!/outputs/.gitkeep
+runs/
+logs/
+*.log
+*.tmp
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.onnx.data
+*.engine

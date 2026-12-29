@@ -1,0 +1,2 @@
+# D00 chỉ dùng thư viện chuẩn Python.
+# Thêm dependency có phiên bản khi từng bước AI có yêu cầu cụ thể.
