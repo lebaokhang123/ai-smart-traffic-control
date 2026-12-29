@@ -1,0 +1,9 @@
+# Local configuration and history (contains PIN and keys)
+backend/data/
+iot/traffic_light_controller/include/secrets.h
+
+__pycache__/
+*.pyc
+.pio/
+.vscode/
+.claude/
