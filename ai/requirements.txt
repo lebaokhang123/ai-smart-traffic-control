@@ -1,2 +1,3 @@
-# D00 chỉ dùng thư viện chuẩn Python.
-# Thêm dependency có phiên bản khi từng bước AI có yêu cầu cụ thể.
+# Smart Traffic AI dependencies (D01-D02 data preparation)
+# Only add pinned packages required by scripts in this phase.
+pillow==11.1.0

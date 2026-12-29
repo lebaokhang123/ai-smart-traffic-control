@@ -5,6 +5,7 @@ env/
 __pycache__/
 *.py[cod]
 .cache/
+hf_cache/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -18,9 +19,19 @@ __pycache__/
 *.pem
 *.pfx
 *.p12
+*.token
+kaggle.json
 credentials*.json
 secrets*.json
 secrets.toml
+configs/local*
+configs/*.local.*
+*.local.yaml
+*.local.yml
+*.local.json
+
+# Third-party reference repositories and papers
+/references/
 
 # AI artifacts and experiment logs
 /data/*

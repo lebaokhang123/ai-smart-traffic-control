@@ -1,0 +1,32 @@
+{
+  "mapping_version": "1.0",
+  "target_classes": [
+    {"id": 0, "name": "motorcycle"},
+    {"id": 1, "name": "car"},
+    {"id": 2, "name": "bus"},
+    {"id": 3, "name": "truck"}
+  ],
+  "uvh26_name_to_target": {
+    "Two-wheeler": "motorcycle",
+    "Hatchback": "car",
+    "Sedan": "car",
+    "SUV": "car",
+    "MUV": "car",
+    "Van": "car",
+    "Bus": "bus",
+    "Mini-bus": "bus",
+    "Truck": "truck"
+  },
+  "out_of_scope_policy": {
+    "description": "Annotations belonging to out-of-scope UVH-26 categories are excluded from target labels during normalization and recorded in per-split statistics. Images containing only out-of-scope objects are kept as background/negative samples ONLY when explicitly marked; otherwise they are tracked separately so out-of-scope vehicles are not treated as silent false negatives.",
+    "expected_ignored_names": [
+      "Three-wheeler",
+      "LCV",
+      "Tempo-traveller",
+      "Bicycle",
+      "Other",
+      "Others"
+    ],
+    "note": "Model card README lists 'Other' while uvh_classes.txt lists 'Others'; normalization script resolves mapping strictly by reading categories from the actual COCO JSON file."
+  }
+}

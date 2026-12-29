@@ -15,11 +15,16 @@ $env:PIP_CACHE_DIR = Join-Path $PWD 'ai/.cache/pip'
 
 | Thư mục | Nội dung |
 |---|---|
-| `configs/` | Cấu hình AI có thể chia sẻ |
+| `configs/` | Cấu hình AI có thể chia sẻ (`classes_v1.json`) |
 | `notebooks/` | Notebook đã xóa output và thông tin nhạy cảm trước khi commit |
-| `scripts/`, `src/`, `tests/` | Công cụ, mã nguồn và kiểm thử AI |
-| `data/`, `weights/`, `outputs/` | Dữ liệu, checkpoint và kết quả giữ trong workspace |
+| `scripts/`, `src/`, `tests/` | Công cụ tải/chuẩn hóa dữ liệu, mã nguồn và kiểm thử AI |
+| `data/`, `weights/`, `outputs/`, `references/` | Dữ liệu, checkpoint, kết quả và tài liệu tham khảo giữ cục bộ (Git ignored) |
 | `.venv/`, `.cache/` | Môi trường Python và cache cục bộ |
+
+## Tài liệu D01–D02
+
+- [Bàn giao dữ liệu cho Shizu](HANDOFF_D01_D02.md)
+- [Đề xuất adapter tương thích Backend](BACKEND_ADAPTER_PROPOSAL.md)
 
 ## Git workflow
 
