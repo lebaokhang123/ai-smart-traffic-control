@@ -1,0 +1,342 @@
+[
+  {
+    "file": "aic2020_camera01_s000_e020_18000ms_pred.jpg",
+    "source_id": "aic2020_camera01",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_01.mp4",
+    "time_s": 18.0,
+    "count": 10,
+    "counts": {
+      "car": 3,
+      "truck": 3,
+      "bus": 1,
+      "motorcycle": 3
+    },
+    "ground_truth": null,
+    "sha256": "f05d91e63e883371c430a0ed8d5a62b44c03df6d7c26894cea94fd97ed9144d0",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "aic2020_camera01_s000_e020_08000ms_pred.jpg",
+    "source_id": "aic2020_camera01",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_01.mp4",
+    "time_s": 8.0,
+    "count": 18,
+    "counts": {
+      "car": 1,
+      "motorcycle": 13,
+      "bus": 1,
+      "truck": 3
+    },
+    "ground_truth": null,
+    "sha256": "8f040cee1e278161da1fd680f8922e6c81b12a650bc8377a1568358ac4618d47",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "aic2020_camera01_t025_pred.jpg",
+    "source_id": "aic2020_camera01",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_01.mp4",
+    "time_s": 25,
+    "count": 20,
+    "counts": {
+      "car": 2,
+      "motorcycle": 11,
+      "bus": 3,
+      "truck": 4
+    },
+    "ground_truth": null,
+    "sha256": "3aa3c150d0ce72c7a774e4af5eee0d68df74a4a034e948f0897c1d7dff971c49",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "aic2020_camera02_s050_e070_05000ms_pred.jpg",
+    "source_id": "aic2020_camera02",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_02.mp4",
+    "time_s": 55.0,
+    "count": 2,
+    "counts": {
+      "motorcycle": 1,
+      "truck": 1
+    },
+    "ground_truth": null,
+    "sha256": "b658c616686d63a45e219b830f422f9ec95ca415ca47984dc107954d4112895c",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "aic2020_camera02_t110_pred.jpg",
+    "source_id": "aic2020_camera02",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_02.mp4",
+    "time_s": 110,
+    "count": 19,
+    "counts": {
+      "car": 4,
+      "motorcycle": 11,
+      "truck": 2,
+      "bus": 2
+    },
+    "ground_truth": null,
+    "sha256": "41f9497160250f91992e259bf039afc901fd6a7e0c84494303a9ef7e21c819ab",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "aic2020_camera02_s050_e070_11000ms_pred.jpg",
+    "source_id": "aic2020_camera02",
+    "source_url": "https://github.com/hcmcaic/ai-challenge-2020/blob/master/sample_data/videos/sample_02.mp4",
+    "time_s": 61.0,
+    "count": 21,
+    "counts": {
+      "car": 5,
+      "motorcycle": 14,
+      "truck": 2
+    },
+    "ground_truth": null,
+    "sha256": "bf25a2386bf26f25c14987dd9321533d72052b7c489c4f48a07a09fd3b9b1a64",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_truongchinh_1700_s410_e430_11000ms_pred.jpg",
+    "source_id": "uit_conghoa_truongchinh_1700",
+    "source_url": "https://drive.google.com/file/d/1cGrPr9Xz27WYv5QQkkZjQs7yBRG5WC0K/view",
+    "time_s": 421.0,
+    "count": 43,
+    "counts": {
+      "car": 4,
+      "motorcycle": 39
+    },
+    "ground_truth": null,
+    "sha256": "0debd41d5eefc2be941f5e97408479c1a2c1ae531fda1a944703ecb9d8e501d3",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_truongchinh_1700_t480_pred.jpg",
+    "source_id": "uit_conghoa_truongchinh_1700",
+    "source_url": "https://drive.google.com/file/d/1cGrPr9Xz27WYv5QQkkZjQs7yBRG5WC0K/view",
+    "time_s": 480,
+    "count": 63,
+    "counts": {
+      "bus": 4,
+      "car": 8,
+      "motorcycle": 51
+    },
+    "ground_truth": null,
+    "sha256": "44f0aac0c4610bdbd9f47fca5a4bd90fff7f66dc46a484ca2f4eea104885a689",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_truongchinh_1700_t180_pred.jpg",
+    "source_id": "uit_conghoa_truongchinh_1700",
+    "source_url": "https://drive.google.com/file/d/1cGrPr9Xz27WYv5QQkkZjQs7yBRG5WC0K/view",
+    "time_s": 180,
+    "count": 71,
+    "counts": {
+      "bus": 4,
+      "car": 5,
+      "motorcycle": 61,
+      "truck": 1
+    },
+    "ground_truth": null,
+    "sha256": "dc61ab08b22950243813962ab20e0c2e583327aaa99a9f51f6d3395815c21066",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_truongchinh_1700_s000_e020_11000ms_pred.jpg",
+    "source_id": "uit_conghoa_truongchinh_1700",
+    "source_url": "https://drive.google.com/file/d/1cGrPr9Xz27WYv5QQkkZjQs7yBRG5WC0K/view",
+    "time_s": 11.0,
+    "count": 120,
+    "counts": {
+      "car": 13,
+      "motorcycle": 104,
+      "truck": 1,
+      "bus": 2
+    },
+    "ground_truth": null,
+    "sha256": "679fdff045032f6b733257a6063d91f9915b4798caf63c31ca385669d45c17a3",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_uttich_1715_t060_pred.jpg",
+    "source_id": "uit_conghoa_uttich_1715",
+    "source_url": "https://drive.google.com/file/d/1ukgB6gVFnjXk3d3C6AtfjumXA6OHMI5D/view",
+    "time_s": 60,
+    "count": 48,
+    "counts": {
+      "car": 5,
+      "motorcycle": 42,
+      "bus": 1
+    },
+    "ground_truth": null,
+    "sha256": "cc3e112d23a63dbee510c2536aa45be09ae207c802af3c99ad4e59a763b60042",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_uttich_1715_s710_e730_08000ms_pred.jpg",
+    "source_id": "uit_conghoa_uttich_1715",
+    "source_url": "https://drive.google.com/file/d/1ukgB6gVFnjXk3d3C6AtfjumXA6OHMI5D/view",
+    "time_s": 718.0,
+    "count": 80,
+    "counts": {
+      "car": 7,
+      "motorcycle": 73
+    },
+    "ground_truth": null,
+    "sha256": "3f67812f530eb8e3695e86f20c9749ff04647c89427edf8e0bc49ec8d6ac904a",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_uttich_1715_t240_pred.jpg",
+    "source_id": "uit_conghoa_uttich_1715",
+    "source_url": "https://drive.google.com/file/d/1ukgB6gVFnjXk3d3C6AtfjumXA6OHMI5D/view",
+    "time_s": 240,
+    "count": 96,
+    "counts": {
+      "car": 11,
+      "bus": 2,
+      "motorcycle": 83
+    },
+    "ground_truth": null,
+    "sha256": "98c99a6bbeaaf6cc79b72a8a41cc19ab3e6a9fd057340a0bf9012b2ad314d9d7",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_conghoa_uttich_1715_t780_pred.jpg",
+    "source_id": "uit_conghoa_uttich_1715",
+    "source_url": "https://drive.google.com/file/d/1ukgB6gVFnjXk3d3C6AtfjumXA6OHMI5D/view",
+    "time_s": 780,
+    "count": 107,
+    "counts": {
+      "car": 19,
+      "motorcycle": 84,
+      "bus": 4
+    },
+    "ground_truth": null,
+    "sha256": "c610199568208957c53b2184fcb1e37371f2c872432077fcb04d94955e985ecf",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_duongbatrac_taquangbuu_0800_t060_pred.jpg",
+    "source_id": "uit_duongbatrac_taquangbuu_0800",
+    "source_url": "https://drive.google.com/file/d/1coJV7m7rw3Bz2K0g4FYGGP21BU_eEdZi/view",
+    "time_s": 60,
+    "count": 36,
+    "counts": {
+      "car": 4,
+      "motorcycle": 30,
+      "bus": 1,
+      "truck": 1
+    },
+    "ground_truth": null,
+    "sha256": "92ba2346da646fb9bfe48ccc12283af126a8ab5ff788df3d3c154a97c83cea3e",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_duongbatrac_taquangbuu_0800_t360_pred.jpg",
+    "source_id": "uit_duongbatrac_taquangbuu_0800",
+    "source_url": "https://drive.google.com/file/d/1coJV7m7rw3Bz2K0g4FYGGP21BU_eEdZi/view",
+    "time_s": 360,
+    "count": 57,
+    "counts": {
+      "car": 10,
+      "motorcycle": 46,
+      "truck": 1
+    },
+    "ground_truth": null,
+    "sha256": "6cf12ec41b87b12ca572968ed428793a57712254b29746f8239f0e9e61be9175",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_duongbatrac_taquangbuu_0800_s710_e730_02000ms_pred.jpg",
+    "source_id": "uit_duongbatrac_taquangbuu_0800",
+    "source_url": "https://drive.google.com/file/d/1coJV7m7rw3Bz2K0g4FYGGP21BU_eEdZi/view",
+    "time_s": 712.0,
+    "count": 75,
+    "counts": {
+      "car": 7,
+      "motorcycle": 68
+    },
+    "ground_truth": null,
+    "sha256": "deff279ebf93353eed56a54c011631c969e4a39ee921925f9eb43021f0c4adf7",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_nkkn_vothisau_0800_s350_e370_11000ms_pred.jpg",
+    "source_id": "uit_nkkn_vothisau_0800",
+    "source_url": "https://drive.google.com/file/d/1zWNCQXe7rQZXRwUqQ7L9tI1VXaI65yPP/view",
+    "time_s": 361.0,
+    "count": 8,
+    "counts": {
+      "motorcycle": 8
+    },
+    "ground_truth": null,
+    "sha256": "4a1d2cb92f01ccc8c556f980c9ee118445d8ea8b6247c7f46a8fc134706f47ae",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_nkkn_vothisau_0800_t660_pred.jpg",
+    "source_id": "uit_nkkn_vothisau_0800",
+    "source_url": "https://drive.google.com/file/d/1zWNCQXe7rQZXRwUqQ7L9tI1VXaI65yPP/view",
+    "time_s": 660,
+    "count": 45,
+    "counts": {
+      "car": 5,
+      "motorcycle": 39,
+      "bus": 1
+    },
+    "ground_truth": null,
+    "sha256": "d57405d1763bf5a8916719511d30cef5f2cab6ae3f59d32705a778c64662f05c",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  },
+  {
+    "file": "uit_nkkn_vothisau_0800_s000_e020_11000ms_pred.jpg",
+    "source_id": "uit_nkkn_vothisau_0800",
+    "source_url": "https://drive.google.com/file/d/1zWNCQXe7rQZXRwUqQ7L9tI1VXaI65yPP/view",
+    "time_s": 11.0,
+    "count": 66,
+    "counts": {
+      "car": 11,
+      "motorcycle": 55
+    },
+    "ground_truth": null,
+    "sha256": "a7ff731986edf32bb63be4b6bfe324eafbf537f3039d940ef1f4a5686463f12f",
+    "onnx_sha256": "266fee170b52dd17e03b8a26ba5bcfd41d94a6ca741fe285356468ffb42c8c31",
+    "confidence": 0.25,
+    "nms_iou": 0.7
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "file": "uvh26_val_74.png",
+    "image_id": "74",
+    "original_name": "816573.png",
+    "ground_truth_count": 1,
+    "sha256": "2486860c93e64e9fc9ba758e5fbff9e4d6338cc792728b8cccc1ae8e7a857f1e",
+    "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "license": "CC BY 4.0"
+  },
+  {
+    "file": "uvh26_val_117.png",
+    "image_id": "117",
+    "original_name": "858005.png",
+    "ground_truth_count": 4,
+    "sha256": "255bb8726824066caf13900ec7e86cd236d273e4f83332e3a4def85323472325",
+    "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "license": "CC BY 4.0"
+  },
+  {
+    "file": "uvh26_val_2460.png",
+    "image_id": "2460",
+    "original_name": "609984.png",
+    "ground_truth_count": 5,
+    "sha256": "fd09f723e6abe6016a8af68d40dfe8dca56d7f24820de303895afb52438aa049",
+    "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "license": "CC BY 4.0"
+  },
+  {
+    "file": "uvh26_val_9208.png",
+    "image_id": "9208",
+    "original_name": "598365.png",
+    "ground_truth_count": 0,
+    "sha256": "4d36e20bd3eb0c49c0001a72e107ec0738f58b3069c71e4b6bd15fc8bb0079a3",
+    "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "license": "CC BY 4.0"
+  },
+  {
+    "file": "uvh26_val_10340.png",
+    "image_id": "10340",
+    "original_name": "203961.png",
+    "ground_truth_count": 21,
+    "sha256": "bd905b78ec7f839db84641a41eb1af6c4267383ac3a711c26fb5f416e39af7bc",
+    "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "license": "CC BY 4.0"
+  }
+]
