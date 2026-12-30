@@ -1,16 +1,27 @@
-# ⚡ Thí luyện thực địa | Bộ test AI
+# ⚡ Thí luyện thực địa | Bộ test Việt Nam
 
-## Dùng thử
-1. Khởi động YOLO11-S ONNX theo [hướng dẫn demo](../../engine/yolo_demo/README.md).
-2. Mở http://127.0.0.1:8765/ và chọn các ảnh **gốc** trong `uvh26_sample/` để nhận diện. Không dùng ảnh đã vẽ khung để đo lại model.
-3. Xem `vietnam_20/` để đối chiếu trực quan kết quả đã xuất từ cùng ONNX. Đây là minh họa 20 khung hình tại 6 camera, không có nhãn đối chứng thủ công; không suy ra mAP/F1 hay độ chính xác Việt Nam.
+## Chạy thử
+1. Khởi động YOLO11-S ONNX theo [hướng dẫn demo](../../engine/yolo_demo/README.md), mở http://127.0.0.1:8765/.
+2. Chọn ảnh JPEG trong [vietnam_raw/images](vietnam_raw/images/) hoặc video MP4 trong [vietnam_raw/clips](vietnam_raw/clips/) để tự kiểm thử. Tất cả chưa vẽ khung nhận diện; clip H.264 dài khoảng 20 giây, không âm thanh, có thể phát trên trình duyệt.
+3. Xem [vietnam_20](vietnam_20/) để tham khảo 20 ảnh đã nhận diện của YOLO11-S. Không đưa ảnh có khung vào model để đo lại.
 
-## Nội dung
-- `uvh26_sample/`: 5 ảnh validation gốc, có ID, số xe nhãn và checksum trong manifest. Không phải tập test độc lập.
-- `vietnam_20/`: đúng 20 ảnh JPEG đã nhận diện YOLO11-S, chọn đa dạng số lượng xe và cảnh. Manifest ghi nguồn, mốc thời gian theo video gốc, số dự đoán, hash, ngưỡng confidence 0.25, NMS IoU 0.70. Không cung cấp video gốc hoặc bộ dữ liệu train.
-- Bộ thử mở rộng tại máy người phụ trách AI: 16 video 20 giây + 16 ảnh gốc Việt Nam (6 camera), 100 ảnh nhận diện và 600 ảnh validation nhận diện. Nội dung gốc Việt Nam giữ riêng; lấy từ nguồn chính thức nếu cần test thêm.
+## Cấu trúc
+```text
+test/
+├── vietnam_raw/
+│   ├── images/        # 20 ảnh gốc chưa vẽ khung
+│   ├── clips/         # 20 clip ngắn chưa vẽ khung
+│   ├── manifest.csv   # Nguồn, timestamp, SHA-256, kích thước
+│   └── manifest.json
+└── vietnam_20/
+    ├── *.jpg          # 20 ảnh minh chứng YOLO11-S
+    └── manifest.json  # Số đếm dự đoán, model SHA, confidence/NMS
+```
 
-## Nguồn
-- [UVH-26, AIM @ IISc](https://huggingface.co/datasets/iisc-aim/UVH-26), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [bài báo](https://arxiv.org/abs/2511.02563). Ảnh gốc giữ nguyên byte, chỉ đổi tên theo ID.
-- [HCMC AI Challenge 2020, sample_data/videos](https://github.com/hcmcaic/ai-challenge-2020/tree/master/sample_data/videos).
-- [Ho Chi Minh Traffic Dataset, Multimedia Lab – UIT (2023)](https://mmlab.uit.edu.vn/dataset/2023/09/25/datasets9). Các khung hình Việt Nam được thêm hộp và nhãn dự đoán để minh họa học thuật; quyền với hình ảnh gốc thuộc nguồn tương ứng. Trang nguồn không nêu rõ giấy phép tái phân phối, không cấp phép lại dữ liệu gốc; kiểm tra quyền sử dụng nếu tái sử dụng.
+20 clip/20 ảnh là các đoạn và khung hình chọn từ **6 camera gốc**, không phải 20 camera độc lập. Không có nhãn kiểm đếm thủ công ở bộ Việt Nam; chỉ đánh giá định tính, không suy ra mAP/F1. Bộ 600 validation UVH-26 dùng benchmark được giữ ở [bằng chứng benchmark](../../benchmark/results/evidence/README.md), không lẫn vào dataset demo.
+
+## Nguồn dữ liệu
+- [HCMC AI Challenge 2020, sample_data/videos](https://github.com/hcmcaic/ai-challenge-2020/tree/master/sample_data/videos): 2 camera mẫu.
+- [Ho Chi Minh Traffic Dataset, Multimedia Lab – UIT (2023)](https://mmlab.uit.edu.vn/dataset/2023/09/25/datasets9): 4 camera tại Nam Kỳ Khởi Nghĩa–Võ Thị Sáu, Dương Bá Trạc–Tạ Quang Bửu, Cộng Hòa–Út Tịch, Cộng Hòa–Trường Chinh.
+
+Chỉ lưu trích đoạn nhỏ phục vụ demo học thuật, không đăng toàn bộ video nguồn, không cấp phép lại ảnh/video; quyền nội dung gốc thuộc bên cung cấp. Trang nguồn không ghi rõ giấy phép tái phân phối, vui lòng kiểm tra quyền sử dụng trước khi sử dụng lại. Manifest ghi liên kết chính thức, mốc thời gian và checksum.
