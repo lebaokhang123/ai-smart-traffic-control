@@ -25,6 +25,91 @@ The initial implementation focuses on a **single smart intersection**, with the 
 
 ---
 
+## 🚀 Getting Started
+
+The backend, dashboard and manual control can be tried **without any hardware**. The backend only needs Python 3.9 or later, with no extra packages.
+
+### Run the simulation
+
+```bash
+python backend/server.py
+```
+
+On Windows you can also double-click `run_simulation.bat`. Then:
+
+1. Open `http://127.0.0.1:8000`.
+2. Get the operator PIN from `backend/data/config.json` (created on the first run, never committed).
+3. Log in and try the control buttons. Visitors who are not logged in can only watch.
+
+| Option | Purpose |
+| --- | --- |
+| `--device http://192.168.4.1` | Control a real NodeMCU instead of the simulation |
+| `--lan` | Let phones on the same network open the dashboard |
+| `--port 8000` | Change the port |
+
+`--lan` uses plain HTTP, so only use it on a trusted network.
+
+### Manual control
+
+| Action | Effect |
+| --- | --- |
+| Hold green A / B | Switches to that road and keeps it green |
+| Stop both roads | Keeps both roads red |
+| Next phase | Ends the current green early |
+| Return to automatic | Gives control back to the automatic cycle |
+
+Operator commands take priority over automatic control and stay active, with no countdown, until the operator returns to automatic. If the lights lose contact with the backend for 10 seconds, they return to automatic by themselves. Every change of direction still goes through yellow (3 s) and all-red (1 s).
+
+### Automatic timing
+
+The operator can enter the green time for each road (5–120 seconds, 12 by default). It takes effect immediately and is kept after a restart.
+
+```text
+green = seconds set for this road + 2 × (vehicles on this road) − (vehicles on the other road) ÷ 2
+        + 8 if at least 6 vehicles are waiting
+limited to 8–30 seconds, widened if the set time is outside that range
+```
+
+If no vehicle count arrives for 5 seconds, each road uses exactly the seconds set by the operator.
+
+### Backend API
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/state` | Public | Current lights, timer and connection state |
+| `GET /api/history` | Public | Latest 30 events |
+| `GET /api/history.csv` | Public | Full history for reports |
+| `POST /api/login`, `/api/logout` | PIN | Operator session |
+| `POST /api/command` | Operator | `{"action": "A"}`; also `B`, `RED`, `NEXT`, `RELEASE` |
+| `POST /api/timing` | Operator | Green seconds in automatic mode: `{"a": 20, "b": 15}` |
+| `POST /api/ai/count` | `X-AI-Key` header | **Reserved for the AI module**: `{"a": 5, "b": 2}`, about once per second |
+
+`POST` requests must be JSON. The AI key is `ai_key` in `backend/data/config.json`.
+
+### Hardware (NodeMCU V3, ESP8266)
+
+| Light module pin | Road A | Road B |
+| --- | --- | --- |
+| R | D1 | D6 |
+| Y | D2 | D7 |
+| G | D5 | D8 |
+| GND | G through a 220 Ω resistor | G through a second 220 Ω resistor |
+
+1. Copy `iot/traffic_light_controller/include/secrets.example.h` to `secrets.h` in the same folder and change its values.
+2. Set `DEVICE_KEY` to the `device_key` value from `backend/data/config.json`.
+3. Build and upload with PlatformIO: `pio run -d iot/traffic_light_controller -t upload`.
+4. Connect the laptop to the NodeMCU Wi-Fi, then run the backend with `--device http://192.168.4.1`.
+
+> The firmware has not been tested on a real board yet.
+
+### Run the tests
+
+```bash
+python tests/test_system.py
+```
+
+---
+
 ## 🎯 Objectives
 
 The main objectives of the project are:
@@ -60,7 +145,7 @@ Traffic Control Algorithm
       ├──────────────► IoT Dashboard
       │
       ▼
-Arduino / ESP32 / Raspberry Pi
+NodeMCU V3 (ESP8266)
       │
       ▼
 Traffic Light Prototype
@@ -138,7 +223,7 @@ IoT Controller
      └── Dashboard
 ```
 
-The final communication protocol and hardware platform will be selected during implementation.
+The current implementation uses **HTTP** and a **NodeMCU V3 (ESP8266)**. The controller runs the light cycle by itself, so the lights keep working if the laptop disconnects.
 
 ---
 
@@ -182,22 +267,18 @@ Light   : RED
 
 ### IoT
 
-One of the following platforms may be used:
-
-- Arduino
-- ESP32
-- Raspberry Pi
+- NodeMCU V3 (ESP8266) with the Arduino framework
+- PlatformIO
 
 ### Communication
 
-Possible protocols:
-
-- MQTT
 - HTTP / REST API
+- MQTT (possible future extension)
 
 ### Dashboard
 
-The dashboard technology will be selected during development.
+- Python standard library backend with SQLite history
+- HTML, CSS and JavaScript, no build step
 
 ---
 
@@ -295,27 +376,34 @@ The repository structure will evolve during development.
 
 ```text
 ai-smart-traffic-control/
-│
-├── ai/
-│   ├── detection/
-│   ├── tracking/
-│   └── traffic_analysis/
-│
 ├── backend/
-│
+│   ├── controller.py               # Traffic-light logic used by the simulation
+│   └── server.py                   # API, operator login, history, device connection
 ├── dashboard/
-│
+│   └── index.html                  # Monitoring and manual control
 ├── iot/
-│   └── traffic_light_controller/
-│
-├── data/
-│
-├── docs/
-│
+│   └── traffic_light_controller/   # NodeMCU firmware (PlatformIO)
 ├── tests/
-│
+│   └── test_system.py
+├── run_simulation.bat
 └── README.md
 ```
+
+Planned: `ai/` for vehicle detection and counting, `docs/` for reports.
+
+---
+
+## 🌿 Branch Workflow
+
+```text
+feature/<name>  →  develop  →  main
+```
+
+1. Create each feature branch from `develop`.
+2. Open a pull request into `develop` when the feature is finished.
+3. Merge `develop` into `main` only when `develop` is stable.
+
+Commit messages start with a type such as `feat:`, `fix:`, `docs:` or `chore:`.
 
 ---
 
@@ -333,10 +421,10 @@ Team members and responsibilities will be updated as development progresses.
 - [ ] Vehicle detection
 - [ ] Vehicle counting
 - [ ] Traffic density estimation
-- [ ] Adaptive traffic-light algorithm
-- [ ] IoT communication
+- [x] Adaptive traffic-light algorithm (tested in simulation)
+- [ ] IoT communication (code ready, not tested on hardware)
 - [ ] Traffic-light hardware prototype
-- [ ] Monitoring dashboard
+- [x] Monitoring dashboard and manual control
 - [ ] System integration
 - [ ] Testing and evaluation
 - [ ] Final documentation
