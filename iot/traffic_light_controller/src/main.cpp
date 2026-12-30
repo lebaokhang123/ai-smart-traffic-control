@@ -136,8 +136,7 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_NAME, WIFI_PASS);
-  const char *headers[] = {"X-Key"};
-  server.collectHeaders(headers, 1);
+  server.collectHeaders("X-Key");
   server.on("/state", HTTP_GET, [] { if (allowed()) sendState(); });
   server.on("/command", HTTP_POST, handleCommand);
   server.on("/count", HTTP_POST, handleCount);

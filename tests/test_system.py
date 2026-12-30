@@ -165,6 +165,10 @@ class ApiTest(unittest.TestCase):
         self.call("/api/logout", {})
         self.assertEqual(self.call("/api/command", {"action": "A"})[0], 401)
 
+    def test_port_cannot_be_opened_twice(self):
+        with self.assertRaises(OSError):
+            make_server(self.app, "127.0.0.1", self.server.server_port)
+
     def test_pin_lockout(self):
         for _ in range(5):
             self.assertEqual(self.call("/api/login", {"pin": "0"})[0], 401)

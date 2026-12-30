@@ -11,6 +11,7 @@ import csv
 import hmac
 import io
 import json
+import os
 import secrets
 import sqlite3
 import sys
@@ -323,9 +324,14 @@ def load_config(path):
     return config
 
 
+class Server(ThreadingHTTPServer):
+    # Trên Windows, tùy chọn này cho phép hai chương trình mở cùng một cổng
+    allow_reuse_address = os.name != "nt"
+
+
 def make_server(app, host, port):
     handler = type("BoundHandler", (Handler,), {"app": app})
-    return ThreadingHTTPServer((host, port), handler)
+    return Server((host, port), handler)
 
 
 def main():
@@ -342,7 +348,10 @@ def main():
     config = load_config(data / "config.json")
     device = HttpDevice(args.device, config["device_key"]) if args.device else SimDevice()
     app = App(device, Store(data / "lich_su.db"), config["pin"], config["ai_key"])
-    server = make_server(app, "0.0.0.0" if args.lan else "127.0.0.1", args.port)
+    try:
+        server = make_server(app, "0.0.0.0" if args.lan else "127.0.0.1", args.port)
+    except OSError as e:
+        sys.exit(f"Không mở được cổng {args.port} ({e}). Hãy tắt backend đang chạy hoặc thêm --port 8001")
     threading.Thread(target=app.run_poller, daemon=True).start()
     print(f"Thiết bị: {device.name}\nMở: http://127.0.0.1:{args.port}\nMã PIN: xem {data / 'config.json'}\nNhấn Ctrl+C để dừng", flush=True)
     try:
