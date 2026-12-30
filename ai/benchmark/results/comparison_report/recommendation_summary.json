@@ -1,0 +1,22 @@
+{
+  "evaluated_models_count": 3,
+  "missing_models": [],
+  "complete_comparison": true,
+  "recommended_model_on_val": "RT-DETRv2-S",
+  "ranking_basis": "Common COCO AP và counting MAE; GPU đo khác nhau, tốc độ chỉ tham khảo.",
+  "benchmark_gpus": {
+    "RT-DETRv2-S": "Tesla T4",
+    "YOLO11-S": "Tesla T4",
+    "DAMO-YOLO-T": "NVIDIA L4"
+  },
+  "rationale": {
+    "composite_score": 0.7128,
+    "finetuned_map50_95": 0.77817,
+    "delta_map50_95_pp": -0.108,
+    "ap_motorcycle": 0.76747,
+    "mae_total": 5.515,
+    "latency_p95_ms": 107.768,
+    "fps": 9.619
+  },
+  "scientific_disclaimer": "Validation UVH-26 600 ảnh đã dùng để chọn checkpoint, chưa phải test độc lập. Bảng cuối dùng evaluator chung. Đường cong theo epoch ghi nguồn metric riêng. Cần đo tốc độ trên cùng máy Backend trước quyết định triển khai."
+}
