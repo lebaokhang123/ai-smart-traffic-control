@@ -5,92 +5,198 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Điều hành đèn giao thông</title>
 <style>
+  :root {
+    color-scheme: dark;
+    --road: #14181b; --panel: #1d2327; --raised: #283036; --line: #38424a;
+    --text: #eef1f2; --soft: #a9b4bb; --paint: #f4c63d;
+    --red: #ff5a4f; --yellow: #ffc93c; --green: #35d07f;
+    --sign: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 "Segoe UI", Arial, sans-serif; color: #1f2933; background: #f3f5f7; }
-  header { background: #1f2933; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
-  h1 { margin: 0; font-size: 20px; }
-  h2 { margin: 0 0 12px; font-size: 17px; }
-  main { max-width: 1160px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  section { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; padding: 16px; }
-  .wide { grid-column: 1 / -1; }
-  .offline { background: #b91c1c; padding: 0 10px; border-radius: 4px; }
-  svg { width: 100%; max-width: 400px; display: block; margin: auto; }
-  svg text { font: 600 17px "Segoe UI", Arial, sans-serif; fill: #fff; text-anchor: middle; }
-  .lamp { opacity: .15; } .lamp.on { opacity: 1; }
-  .left { font-size: 38px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .now { text-align: center; margin-bottom: 10px; }
-  button, input { font: inherit; min-height: 46px; padding: 8px 14px; border: 1px solid #9aa5b1; border-radius: 6px; background: #fff; color: inherit; }
-  button { cursor: pointer; }
-  button:hover:not(:disabled) { background: #eef2f6; }
-  button:disabled { opacity: .5; cursor: default; }
-  button.on, button.on:hover { background: #1d4ed8 !important; border-color: #1d4ed8; color: #fff; }
-  button.stop.on, button.stop.on:hover { background: #b91c1c !important; border-color: #b91c1c; }
-  :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  #who { padding: 10px 12px; border-radius: 6px; background: #e0ecff; margin-bottom: 12px; }
-  #who.human { background: #ffe8cc; }
-  #timing { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e4e7eb; }
-  #timing input { width: 120px; }
-  #msg { min-height: 24px; margin: 10px 0 0; color: #b91c1c; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-  form label { display: grid; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid #e4e7eb; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  body { margin: 0; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--road); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font: 600 22px/1.2 var(--sign); }
+  h2 { font: 600 18px/1.3 var(--sign); }
+  a { color: var(--paint); }
   [hidden] { display: none !important; }
-  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 12px; margin: 12px auto; } }
+  :focus-visible { outline: 3px solid var(--paint); outline-offset: 2px; }
+
+  header, main { max-width: 1760px; margin: auto; padding-inline: 24px; }
+  header { padding-block: 18px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  header h1 { margin-right: auto; }
+  .stat { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--soft); }
+  .stat::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--soft); }
+  .stat.ok::before { background: var(--green); } .stat.bad::before { background: var(--red); } .stat.bad { color: var(--text); }
+
+  main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr); gap: 16px; padding-bottom: 32px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .grow { flex: 1; } .view { display: flex; flex-direction: column; }
+  .log { grid-column: 1 / -1; }
+  .panel { background: var(--panel); border-radius: 10px; padding: 18px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .bar h2 { margin-right: auto; }
+
+  button, input, select { font: inherit; color: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--raised); }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--soft); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.main { background: var(--paint); border-color: var(--paint); color: #1b1600; font-weight: 600; }
+
+  /* Khung hình */
+  .tabs { display: flex; }
+  .tabs button { border-radius: 0; margin-left: -1px; }
+  .tabs button:first-child { border-radius: 7px 0 0 7px; margin: 0; } .tabs button:last-child { border-radius: 0 7px 7px 0; }
+  .tabs button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--road); }
+  #stage { position: relative; flex: 1 0 auto; margin-top: 14px; aspect-ratio: 16 / 9; background: #0b0d0f; border-radius: 7px; overflow: hidden; display: grid; place-items: center; }
+  #stage.drop { outline: 3px dashed var(--paint); outline-offset: -8px; }
+  #stage video, #stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #empty { padding: 20px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; max-width: 44ch; }
+  #live { position: absolute; top: 12px; left: 12px; padding: 3px 10px; border-radius: 5px; background: rgb(11 13 15 / .8); font-size: 14px; }
+  .under { margin-top: 12px; min-height: 44px; }
+  #feed { color: var(--soft); margin-right: auto; flex: 1 1 220px; }
+  #feed.bad { color: var(--red); }
+  #cams { max-width: 260px; }
+
+  /* Hai đường */
+  .roads { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .road { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: end; }
+  .road .light { font-size: 15px; color: var(--soft); text-align: right; align-self: center; }
+  .road .light b { color: var(--c, var(--soft)); font-weight: 600; }
+  .count { font: 600 52px/1 var(--sign); font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .count.none { font-size: 26px; line-height: 52px; color: var(--soft); }
+  .count small { font: 400 16px "Segoe UI", sans-serif; color: var(--soft); margin-left: 6px; }
+  .density { text-align: right; }
+  .meter { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--raised); margin-top: 12px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--c, var(--soft)); transition: width .3s; }
+
+  /* Bảng đếm và ngã tư */
+  .clock { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  #phase { color: var(--soft); max-width: 16ch; }
+  #left { font: 600 64px/1 var(--sign); font-variant-numeric: tabular-nums; padding: 8px 14px 4px; min-width: 116px; text-align: center; background: #0b0d0f; border-radius: 7px; color: var(--c, var(--soft)); }
+  #left.word { font-size: 28px; line-height: 40px; padding-block: 16px 12px; }
+  svg { width: 100%; flex: 1 1 0; min-height: 210px; display: block; border-radius: 7px; }
+  svg text { font: 600 18px var(--sign); fill: #fff; text-anchor: middle; }
+  .lamp { opacity: .16; } .lamp.on { opacity: 1; filter: drop-shadow(0 0 5px currentColor); }
+  .car { opacity: 0; transition: opacity .3s; } .car.on { opacity: 1; }
+
+  /* Người điều hành */
+  #who { margin: 12px 0 14px; padding-left: 12px; border-left: 4px solid var(--line); }
+  #who.human { border-color: var(--paint); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid button { min-height: 48px; }
+  .grid .full { grid-column: 1 / -1; }
+  button.on, button.on:hover { background: var(--green) !important; border-color: var(--green) !important; color: #05200f; font-weight: 600; }
+  button.stop.on, button.stop.on:hover { background: var(--red) !important; border-color: var(--red) !important; color: #2a0300; }
+  form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  form label { display: grid; gap: 4px; flex: 1 1 110px; font-size: 15px; color: var(--soft); }
+  form input { width: 100%; color: var(--text); }
+  #timing { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  #msg { color: var(--red); } #msg:not(:empty) { margin-top: 12px; }
+
+  .scroll { overflow: auto; max-height: 340px; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { position: sticky; top: 0; background: var(--panel); color: var(--soft); font-weight: 400; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } .col { display: contents; } }
+  @media (max-width: 560px) {
+    header, main { padding-inline: 12px; } .panel { padding: 14px; } .roads { gap: 10px; }
+    .tabs { width: 100%; } .tabs button { flex: 1; }
+    .road { grid-template-columns: 1fr; } .road .light, .density { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<header><h1>Điều hành đèn giao thông</h1><span id="device" role="status">Đang kết nối...</span><span id="ai"></span></header>
+<header>
+  <h1>Điều hành đèn giao thông</h1>
+  <span class="stat" id="device" role="status">Đang kết nối</span>
+  <span class="stat" id="ai">AI</span>
+</header>
 <main>
-  <section>
-    <h2>Ngã tư</h2>
-    <div class="now"><div id="phase">Chưa có dữ liệu</div><div class="left" id="left">--</div></div>
-    <svg viewBox="0 0 400 400" role="img" aria-label="Sơ đồ ngã tư, đường A dọc và đường B ngang">
-      <rect width="400" height="400" rx="8" fill="#dfe7dc"/>
-      <path fill="#52606d" d="M140 0h120v400H140zM0 140h400v120H0z"/>
-      <g stroke="#fff" stroke-width="3" stroke-dasharray="14 10"><path d="M200 0v130M200 270v130M0 200h130M270 200h130"/></g>
-      <text x="170" y="30">A</text><text x="24" y="175">B</text>
-      <g id="LA1" transform="translate(276 14)"><rect width="38" height="106" rx="8" fill="#1f2933"/><circle class="lamp" cx="19" cy="20" r="13" fill="#ef4444"/><circle class="lamp" cx="19" cy="53" r="13" fill="#fbbf24"/><circle class="lamp" cx="19" cy="86" r="13" fill="#22c55e"/></g>
-      <g id="LB1" transform="translate(14 276)"><rect width="106" height="38" rx="8" fill="#1f2933"/><circle class="lamp" cx="20" cy="19" r="13" fill="#ef4444"/><circle class="lamp" cx="53" cy="19" r="13" fill="#fbbf24"/><circle class="lamp" cx="86" cy="19" r="13" fill="#22c55e"/></g>
-    </svg>
-  </section>
-  <section>
-    <h2>Người điều hành</h2>
-    <div id="who">Chưa có dữ liệu</div>
-    <form id="login">
-      <label for="pin">Mã PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" required></label>
-      <button>Đăng nhập</button>
-    </form>
-    <div id="controls" hidden>
-      <div class="grid">
-        <button data-act="A">Giữ xanh đường A</button>
-        <button data-act="B">Giữ xanh đường B</button>
-        <button data-act="RED" class="stop">Dừng cả hai đường</button>
-        <button data-act="NEXT">Chuyển pha sớm</button>
-        <button data-act="RELEASE">Trả về tự động</button>
-        <button id="logout">Đăng xuất</button>
+  <div class="col">
+    <section class="panel view grow" aria-labelledby="hStage">
+      <div class="bar">
+        <h2 id="hStage">Hình ảnh ngã tư</h2>
+        <div class="tabs" role="group" aria-label="Nguồn hình">
+          <button data-src="camera" aria-pressed="true">Camera</button>
+          <button data-src="image" aria-pressed="false">Ảnh</button>
+          <button data-src="video" aria-pressed="false">Video</button>
+        </div>
       </div>
-      <p>Chọn đường thì đèn giữ nguyên cho đến khi bấm “Trả về tự động”.</p>
-      <form id="timing">
-        <label for="secA">Xanh đường A (giây)<input id="secA" type="number" min="5" max="120" step="1" required></label>
-        <label for="secB">Xanh đường B (giây)<input id="secB" type="number" min="5" max="120" step="1" required></label>
-        <button>Áp dụng</button>
-      </form>
+      <div id="stage">
+        <div id="empty"><p id="hint"></p><button class="main" id="open"></button></div>
+        <video id="video" playsinline muted hidden></video>
+        <img id="image" alt="Ảnh đã chọn" hidden>
+        <span id="live" hidden></span>
+      </div>
+      <div class="bar under" id="under">
+        <p id="feed" role="status"></p>
+        <select id="cams" aria-label="Chọn camera" hidden></select>
+        <button id="change" hidden></button>
+        <button id="close" hidden>Tắt</button>
+      </div>
+      <input id="file" type="file" hidden>
+    </section>
+    <div class="roads">
+      <section class="panel road" id="roadA"><h2>Đường A</h2><p class="light"></p><p class="count"></p><p class="density"></p><div class="meter"><i></i></div></section>
+      <section class="panel road" id="roadB"><h2>Đường B</h2><p class="light"></p><p class="count"></p><p class="density"></p><div class="meter"><i></i></div></section>
     </div>
-    <p id="msg" role="alert"></p>
-  </section>
-  <section class="wide">
-    <div class="head"><h2>Lịch sử</h2><a href="/api/history.csv">Tải CSV</a></div>
-    <div class="scroll"><table><thead><tr><th>Thời gian</th><th>Nguồn</th><th>Nội dung</th><th>Số xe</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+  <div class="col">
+    <section class="panel view grow" aria-label="Trạng thái đèn">
+      <div class="clock"><p id="phase">Chưa có dữ liệu</p><div id="left">--</div></div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Sơ đồ ngã tư, đường A dọc và đường B ngang">
+        <rect x="-800" y="-600" width="2000" height="1500" fill="#2f4a3c"/>
+        <path fill="#454f56" d="M132-600h136V900H132zM-800 82h2000v136H-800z"/>
+        <path fill="#5b666e" d="M140-600h120V900H140zM-800 90h2000v120H-800z"/>
+        <g stroke="#f4c63d" stroke-width="3" stroke-dasharray="14 10"><path d="M200 66V-600M200 234V900M116 150H-800M284 150H1200"/></g>
+        <g stroke="#eef1f2" stroke-width="12" stroke-dasharray="7 7" opacity=".85"><path d="M145 78h112M145 222h112M128 95v112M272 95v112"/></g>
+        <g fill="#eef1f2"><path d="M142 64h56v4h-56zM282 92h4v56h-4z"/></g>
+        <text x="230" y="30">A</text><text x="384" y="196">B</text>
+        <g id="carsA" fill="#9fd0ff"><g class="car"><rect x="159" y="27" width="22" height="33" rx="6"/><path fill="#1d2327" d="M163 47h14v6h-14z"/></g><g class="car"><rect x="159" y="-12" width="22" height="33" rx="6"/><path fill="#1d2327" d="M163 8h14v6h-14z"/></g></g>
+        <g id="carsB" fill="#ffd9a0"><g class="car"><rect x="290" y="109" width="33" height="22" rx="6"/><path fill="#1d2327" d="M297 113h6v14h-6z"/></g><g class="car"><rect x="329" y="109" width="33" height="22" rx="6"/><path fill="#1d2327" d="M336 113h6v14h-6z"/></g><g class="car"><rect x="368" y="109" width="33" height="22" rx="6"/><path fill="#1d2327" d="M375 113h6v14h-6z"/></g></g>
+        <g id="LA" transform="translate(92 4)"><rect width="32" height="74" rx="7" fill="#0b0d0f"/><circle class="lamp" cx="16" cy="15" r="9" fill="#ff5a4f" color="#ff5a4f"/><circle class="lamp" cx="16" cy="37" r="9" fill="#ffc93c" color="#ffc93c"/><circle class="lamp" cx="16" cy="59" r="9" fill="#35d07f" color="#35d07f"/></g>
+        <g id="LB" transform="translate(288 42)"><rect width="74" height="32" rx="7" fill="#0b0d0f"/><circle class="lamp" cx="15" cy="16" r="9" fill="#ff5a4f" color="#ff5a4f"/><circle class="lamp" cx="37" cy="16" r="9" fill="#ffc93c" color="#ffc93c"/><circle class="lamp" cx="59" cy="16" r="9" fill="#35d07f" color="#35d07f"/></g>
+      </svg>
+    </section>
+    <section class="panel" aria-labelledby="hOp">
+      <div class="bar"><h2 id="hOp">Người điều hành</h2><button id="logout" hidden>Đăng xuất</button></div>
+      <p id="who">Chưa có dữ liệu</p>
+      <form id="login">
+        <label for="pin">Mã PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" required></label>
+        <button class="main">Đăng nhập</button>
+      </form>
+      <div id="controls" hidden>
+        <div class="grid">
+          <button data-act="A">Giữ xanh đường A</button>
+          <button data-act="B">Giữ xanh đường B</button>
+          <button data-act="RED" class="stop">Dừng cả hai đường</button>
+          <button data-act="NEXT">Chuyển pha sớm</button>
+          <button data-act="RELEASE" class="full">Trả về tự động</button>
+        </div>
+        <form id="timing">
+          <label for="secA">Xanh đường A (giây)<input id="secA" type="number" min="5" max="120" step="1" required></label>
+          <label for="secB">Xanh đường B (giây)<input id="secB" type="number" min="5" max="120" step="1" required></label>
+          <button>Áp dụng</button>
+        </form>
+      </div>
+      <p id="msg" role="alert"></p>
+    </section>
+  </div>
+  <section class="panel log" aria-labelledby="hLog">
+    <div class="bar"><h2 id="hLog">Lịch sử</h2><a href="/api/history.csv">Tải CSV</a></div>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="hLog"><table><thead><tr><th>Thời gian</th><th>Nguồn</th><th>Nội dung</th><th>Số xe</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const SOURCES = { NGUOI: 'Người', AI: 'AI', DU_PHONG: 'Cố định', HE_THONG: 'Hệ thống' };
+const LIGHTS = { GREEN: ['Xanh', 'var(--green)', 2], YELLOW: ['Vàng', 'var(--yellow)', 1], RED: ['Đỏ', 'var(--red)', 0] };
+const DENSITY = { low: ['Vắng', 'var(--green)'], medium: ['Vừa', 'var(--yellow)'], high: ['Đông', 'var(--red)'] };
 let busy = false, editing = false;  // editing: đang nhập số giây, không ghi đè
+let operator = false, vision = { status: 'off' };
 
 async function api(path, body) {
   const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -101,39 +207,172 @@ async function api(path, body) {
   return data;
 }
 
+function stat(id, cls, text) { $(id).className = `stat ${cls}`; $(id).textContent = text; }
+
+function renderRoad(r, L) {
+  const box = $(`road${r}`), q = s => box.querySelector(s);
+  const light = L && LIGHTS[L.road === r ? L.state : 'RED'];
+  box.querySelector('.light').innerHTML = light ? `Đèn <b style="--c:${light[1]}">${light[0]}</b>` : '';
+  const seen = vision.status === 'ok' ? vision[r.toLowerCase()] : null;
+  const count = seen ? seen.count : L && L.aiOk ? L.cars[r] : null;
+  q('.count').innerHTML = count === null ? 'Chưa đếm xe' : `${count}<small>xe</small>`;
+  q('.count').classList.toggle('none', count === null);
+  const d = seen && DENSITY[seen.density];
+  q('.density').textContent = d ? d[0] : count === null ? '' : 'Chưa đánh giá độ đông';
+  q('.meter i').style.cssText = d ? `--c:${d[1]};width:${Math.round(seen.ratio * 100)}%` : '';
+  $(`cars${r}`).querySelectorAll('.car').forEach((el, i) => el.classList.toggle('on', i < (count ?? 0)));
+  $(`L${r}`).querySelectorAll('.lamp').forEach((el, i) => el.classList.toggle('on', !!light && i === light[2]));
+}
+
 function render(s) {
-  const L = s.light, live = s.online && L;
-  $('device').textContent = live ? `Thiết bị: ${s.device}` : `Mất kết nối ${s.device}`;
-  $('device').className = live ? '' : 'offline';
-  $('login').hidden = s.operator;
-  $('controls').hidden = !s.operator;
-  const lit = live ? { GREEN: 2, YELLOW: 1, RED: 0 }[L.state] : -1;
-  for (const r of ['A', 'B'])
-    $(`L${r}1`).querySelectorAll('.lamp').forEach((el, i) => el.classList.toggle('on', live && i === (L.road === r ? lit : 0)));
+  const L = s.online ? s.light : null;
+  operator = s.operator; vision = s.vision || { status: 'off' };
+  stat('device', L ? 'ok' : 'bad', L ? `Thiết bị: ${s.device}` : `Mất kết nối ${s.device}`);
+  if (vision.status === 'error') stat('ai', 'bad', vision.error);
+  else if (vision.status === 'ok' || (L && L.aiOk)) stat('ai', 'ok', 'AI: đang nhận diện');
+  else stat('ai', '', vision.status === 'off' ? 'AI: chưa bật' : 'AI: chờ hình ảnh');
+  $('login').hidden = operator;
+  $('controls').hidden = $('logout').hidden = !operator;
+  renderRoad('A', L); renderRoad('B', L); renderFeed();
   document.querySelectorAll('[data-act]').forEach(b => {
-    const a = b.dataset.act, on = !!live && L.op === a;
+    const a = b.dataset.act, on = !!L && L.op === a;
     b.classList.toggle('on', on);
     if (['A', 'B', 'RED'].includes(a)) b.setAttribute('aria-pressed', on);
-    b.disabled = busy || !live || (a === 'RELEASE' && !L.op) || (a === 'NEXT' && (!!L.op || L.state !== 'GREEN'));
+    b.disabled = busy || !L || (a === 'RELEASE' && !L.op) || (a === 'NEXT' && (!!L.op || L.state !== 'GREEN'));
   });
-  if (!live) {
-    $('phase').textContent = 'Không có dữ liệu đèn'; $('left').textContent = '--';
-    $('ai').textContent = ''; $('who').className = ''; $('who').textContent = 'Không điều khiển được khi mất kết nối';
+  if (!L) {
+    $('phase').textContent = 'Không có dữ liệu đèn'; $('left').textContent = '--'; $('left').className = ''; $('left').style.cssText = '';
+    $('who').className = ''; $('who').textContent = 'Không điều khiển được khi mất kết nối';
     return;
   }
   const holding = (L.state === 'GREEN' && L.op === L.road) || (L.state === 'RED' && L.op === 'RED' && L.left <= 0);
   const rest = L.road === 'A' ? 'B' : 'A';
-  $('phase').textContent = L.state === 'RED' ? 'Cả hai đường đỏ' : `Đường ${L.road} ${L.state === 'GREEN' ? 'xanh' : 'vàng'}, đường ${rest} đỏ`;
-  $('left').textContent = holding ? 'Đang giữ' : `${Math.ceil(L.left)} giây`;
-  $('ai').textContent = L.aiOk ? `AI: A ${L.cars.A} xe, B ${L.cars.B} xe` : 'AI: chưa có dữ liệu';
+  $('phase').textContent = L.state === 'RED' ? 'Cả hai đường đỏ' : `Đường ${L.road} ${LIGHTS[L.state][0].toLowerCase()}, đường ${rest} đỏ`;
+  $('left').textContent = holding ? 'Đang giữ' : Math.ceil(L.left);
+  $('left').className = holding ? 'word' : '';
+  $('left').style.cssText = `--c:${LIGHTS[L.state][1]}`;
   if (!editing) { $('secA').value = L.base.A; $('secB').value = L.base.B; }
   $('who').className = L.op ? 'human' : '';
-  $('who').textContent = L.op ? (L.op === 'RED' ? 'Người đang điều khiển: dừng cả hai đường' : `Người đang điều khiển: giữ xanh đường ${L.op}`)
+  $('who').textContent = L.op ? (L.op === 'RED' ? 'Đang dừng cả hai đường' : `Đang giữ xanh đường ${L.op}`)
     : L.aiOk ? 'Tự động theo số xe từ AI' : `Tự động: A xanh ${L.base.A} giây, B xanh ${L.base.B} giây`;
 }
-function backendLost() { render({ online: false, device: 'backend', light: null, operator: !$('controls').hidden }); }
 
-async function refresh() { try { render(await api('/api/state')); } catch { backendLost(); } }
+// --- Hình ảnh: camera, ảnh hoặc video. Tệp chỉ mở trên trình duyệt, mỗi lần gửi một khung hình ---
+const MODES = {
+  camera: { hint: 'Xem trực tiếp từ webcam hoặc điện thoại đang nối với máy.', open: 'Bật camera' },
+  image: { hint: 'Chọn ảnh chụp ngã tư, hoặc kéo thả vào đây.', open: 'Chọn ảnh', accept: 'image/*' },
+  video: { hint: 'Chọn video ngã tư, hoặc kéo thả vào đây.', open: 'Chọn video', accept: 'video/*' },
+};
+const video = $('video'), image = $('image'), canvas = document.createElement('canvas');
+let mode = 'camera', showing = false, camera = null, fileUrl = null, stream = '', feedError = '', turn = 0;
+
+function closeSource() {
+  turn++;
+  if (camera) camera.getTracks().forEach(t => t.stop());
+  camera = null; showing = false; feedError = '';
+  video.onerror = image.onerror = null;
+  video.pause(); video.srcObject = null; video.removeAttribute('src'); video.load(); image.removeAttribute('src');
+  if (fileUrl) URL.revokeObjectURL(fileUrl);
+  fileUrl = null;
+  renderStage();
+}
+function opened(label) {
+  showing = true; feedError = '';
+  stream = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  $('live').textContent = label;
+  renderStage();
+}
+function openFailed(text) { closeSource(); feedError = text; renderFeed(); }
+
+function renderStage() {
+  const m = MODES[mode];
+  document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.src === mode));
+  $('hint').textContent = m.hint; $('open').textContent = m.open;
+  $('change').textContent = mode === 'image' ? 'Đổi ảnh' : 'Đổi video';
+  $('empty').hidden = showing;
+  $('live').hidden = $('close').hidden = !showing;
+  $('change').hidden = !showing || mode === 'camera';
+  $('cams').hidden = !(showing && mode === 'camera' && $('cams').options.length > 1);
+  video.hidden = !showing || mode === 'image'; video.controls = mode === 'video';
+  image.hidden = !showing || mode !== 'image';
+  renderFeed();
+}
+function renderFeed() {
+  const text = feedError || (!showing ? ''
+    : vision.status === 'off' ? 'AI chưa bật nên hình chỉ để xem, chưa đếm xe.'
+    : !operator ? 'Đăng nhập người điều hành để gửi hình cho AI.'
+    : vision.status === 'error' ? vision.error
+    : vision.status === 'ok' ? 'AI đang đếm xe từ hình này.' : 'Đang gửi hình cho AI...');
+  $('feed').textContent = text;
+  $('under').hidden = !text && !showing;
+  $('feed').className = feedError || (showing && operator && vision.status === 'error') ? 'bad' : '';
+}
+
+async function openCamera(id) {
+  closeSource();
+  const mine = turn;
+  if (!navigator.mediaDevices) return openFailed('Trình duyệt chỉ cho dùng camera khi mở web bằng http://127.0.0.1 trên máy chạy backend.');
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(id ? { deviceId: { exact: id } } : { facingMode: 'environment' }) } });
+    if (mine !== turn) return got.getTracks().forEach(t => t.stop());
+    camera = got;
+    const track = got.getVideoTracks()[0];
+    track.onended = () => openFailed('Camera đã ngắt kết nối.');
+    video.loop = false; video.srcObject = got;
+    await video.play();
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    if (mine !== turn) return;
+    const current = track.getSettings().deviceId;
+    $('cams').replaceChildren(...list.map((d, i) => new Option(d.label || `Camera ${i + 1}`, d.deviceId, false, d.deviceId === current)));
+    opened('Camera trực tiếp');
+  } catch (e) {
+    if (mine !== turn) return;
+    openFailed({ NotAllowedError: 'Chưa được phép dùng camera. Bấm biểu tượng camera trên thanh địa chỉ để cho phép.', NotFoundError: 'Không tìm thấy camera.', NotReadableError: 'Camera đang được chương trình khác sử dụng.' }[e.name] || 'Không mở được camera.');
+  }
+}
+function openFile(file) {
+  if (!file) return;
+  const kind = file.type.split('/')[0];
+  if (kind !== 'image' && kind !== 'video') { feedError = 'Chỉ mở được tệp ảnh hoặc video.'; return renderFeed(); }
+  mode = kind; closeSource();
+  fileUrl = URL.createObjectURL(file);
+  if (kind === 'image') {
+    image.onload = () => opened(file.name);
+    image.onerror = () => openFailed('Không đọc được ảnh này. Hãy thử tệp JPG hoặc PNG.');
+    image.src = fileUrl;
+  } else {
+    video.onloadeddata = () => { video.onloadeddata = null; opened(file.name); video.play().catch(() => {}); };
+    video.onerror = () => openFailed('Trình duyệt không đọc được video này. Hãy thử tệp MP4 (H.264).');
+    video.loop = true; video.src = fileUrl;
+  }
+}
+function pick() { if (mode === 'camera') return openCamera(); $('file').accept = MODES[mode].accept; $('file').value = ''; $('file').click(); }
+
+async function sendFrame() {
+  if (!showing || !operator || vision.status === 'off') return;
+  const el = mode === 'image' ? image : video, id = stream;
+  const w = el.naturalWidth || el.videoWidth, h = el.naturalHeight || el.videoHeight;
+  if (!w || !h) return;
+  const k = Math.min(1, 1280 / w, 1080 / h);
+  canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+  canvas.getContext('2d').drawImage(el, 0, 0, canvas.width, canvas.height);
+  const jpeg = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .8));
+  if (jpeg && id === stream && showing) await fetch('/api/frame', { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Stream': id }, body: jpeg });
+}
+
+document.querySelectorAll('[data-src]').forEach(b => { b.onclick = () => { if (mode !== b.dataset.src) { mode = b.dataset.src; closeSource(); } }; });
+$('open').onclick = $('change').onclick = pick;
+$('close').onclick = closeSource;
+$('cams').onchange = () => openCamera($('cams').value);
+$('file').onchange = () => openFile($('file').files[0]);
+for (const [type, over] of [['dragover', true], ['dragleave', false], ['drop', false]])
+  $('stage').addEventListener(type, e => { e.preventDefault(); $('stage').classList.toggle('drop', over); if (type === 'drop') openFile(e.dataTransfer.files[0]); });
+
+// --- Điều khiển ---
+async function refresh() {
+  try { render(await api('/api/state')); }
+  catch { render({ online: false, device: 'backend', light: null, operator }); }
+}
 async function history() {
   try {
     const { events } = await api('/api/history');
@@ -163,8 +402,11 @@ $('timing').onsubmit = async e => {
 };
 $('logout').onclick = () => act('/api/logout', {});
 $('login').onsubmit = async e => { e.preventDefault(); const pin = $('pin').value; $('pin').value = ''; await act('/api/login', { pin }); };
+
+renderStage();
 (async function loop() { await refresh(); setTimeout(loop, 500); })();
 (async function loop() { await history(); setTimeout(loop, 3000); })();
+(async function loop() { try { await sendFrame(); } catch { /* refresh() đã báo mất kết nối */ } setTimeout(loop, 500); })();
 </script>
 </body>
 </html>

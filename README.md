@@ -45,6 +45,7 @@ On Windows you can also double-click `run_simulation.bat`. Then:
 | --- | --- |
 | `--device http://192.168.4.1` | Control a real NodeMCU instead of the simulation |
 | `--lan` | Let phones on the same network open the dashboard |
+| `--ai http://127.0.0.1:8001` | Send pictures from the dashboard to the AI Engine |
 | `--port 8000` | Change the port |
 
 `--lan` uses plain HTTP, so only use it on a trusted network.
@@ -59,6 +60,17 @@ On Windows you can also double-click `run_simulation.bat`. Then:
 | Return to automatic | Gives control back to the automatic cycle |
 
 Operator commands take priority over automatic control and stay active, with no countdown, until the operator returns to automatic. If the lights lose contact with the backend for 10 seconds, they return to automatic by themselves. Every change of direction still goes through yellow (3 s) and all-red (1 s).
+
+### Camera, photo and video
+
+The dashboard shows one picture source at a time: a live camera, a photo or a video file. Files can also be dragged onto the picture area. Photos and videos are opened by the browser and are not uploaded or stored as whole files.
+
+With `--ai`, and while an operator is logged in, the browser sends about two JPEG frames per second to the backend. The backend forwards each frame to `POST /v1/analyze` as described in `AI_ENGINE.md` v1.0, shows the result, and passes the vehicle counts to the lights. Frames are never saved.
+
+- Road A uses the `north` count and road B uses `east`. To change this, add `"ai_map": {"a": "north", "b": "east"}` to `backend/data/config.json`.
+- If either road is `unavailable`, or the AI fails, no count is sent. The lights return to the set seconds after 5 seconds without data.
+- Counts above 40 are sent to the lights as 40. The dashboard still shows the real count.
+- Browsers only allow the camera on `http://127.0.0.1` or HTTPS, so use the camera on the laptop that runs the backend. A phone can be used as a webcam connected to that laptop.
 
 ### Automatic timing
 
@@ -82,9 +94,10 @@ If no vehicle count arrives for 5 seconds, each road uses exactly the seconds se
 | `POST /api/login`, `/api/logout` | PIN | Operator session |
 | `POST /api/command` | Operator | `{"action": "A"}`; also `B`, `RED`, `NEXT`, `RELEASE` |
 | `POST /api/timing` | Operator | Green seconds in automatic mode: `{"a": 20, "b": 15}` |
-| `POST /api/ai/count` | `X-AI-Key` header | **Reserved for the AI module**: `{"a": 5, "b": 2}`, about once per second |
+| `POST /api/frame` | Operator | One JPEG frame up to 2 MB, with an `X-Stream` header that changes for each new source |
+| `POST /api/ai/count` | `X-AI-Key` header | Alternative input for an AI program that reads its own camera: `{"a": 5, "b": 2}`, about once per second |
 
-`POST` requests must be JSON. The AI key is `ai_key` in `backend/data/config.json`.
+Except for `/api/frame`, `POST` requests must be JSON. The AI key is `ai_key` in `backend/data/config.json`.
 
 ### Hardware (NodeMCU V3, ESP8266)
 
@@ -100,7 +113,7 @@ If no vehicle count arrives for 5 seconds, each road uses exactly the seconds se
 3. Build and upload with PlatformIO: `pio run -d iot/traffic_light_controller -t upload`.
 4. Connect the laptop to the NodeMCU Wi-Fi, then run the backend with `--device http://192.168.4.1`.
 
-> The firmware has not been tested on a real board yet.
+The firmware, both light modules and dashboard control have been tested on a real NodeMCU V3.
 
 ### Run the tests
 
@@ -380,7 +393,7 @@ ai-smart-traffic-control/
 │   ├── controller.py               # Traffic-light logic used by the simulation
 │   └── server.py                   # API, operator login, history, device connection
 ├── dashboard/
-│   └── index.html                  # Monitoring and manual control
+│   └── index.html                  # Camera, monitoring and manual control
 ├── iot/
 │   └── traffic_light_controller/   # NodeMCU firmware (PlatformIO)
 ├── tests/
@@ -421,9 +434,9 @@ Team members and responsibilities will be updated as development progresses.
 - [ ] Vehicle detection
 - [ ] Vehicle counting
 - [ ] Traffic density estimation
-- [x] Adaptive traffic-light algorithm (tested in simulation)
-- [ ] IoT communication (code ready, not tested on hardware)
-- [ ] Traffic-light hardware prototype
+- [x] Adaptive traffic-light algorithm (vehicle counts tested in simulation only)
+- [x] IoT communication (tested on a NodeMCU V3)
+- [x] Traffic-light hardware prototype (breadboard)
 - [x] Monitoring dashboard and manual control
 - [ ] System integration
 - [ ] Testing and evaluation

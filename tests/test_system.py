@@ -1,4 +1,5 @@
 """Chạy từ thư mục gốc: python tests/test_system.py"""
+import email
 import json
 import random
 import sys
@@ -14,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from controller import Controller
-from server import App, DeviceError, HttpDevice, SimDevice, Store, make_server
+from server import AiClient, App, DeviceError, HttpDevice, SimDevice, Store, make_server
 
 LIT = {"GREEN": 2, "YELLOW": 1, "RED": 0}
 
@@ -126,6 +127,32 @@ class FakeNodeMcu(BaseHTTPRequestHandler):
     do_GET = do_POST = handle_any
 
 
+class FakeAi(BaseHTTPRequestHandler):
+    """Trả lời theo AI_ENGINE.md v1.0; reply là dict các hướng, hoặc mã lỗi HTTP."""
+    reply, seen = None, None
+
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        msg = email.message_from_bytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
+        part = {p.get_param("name", header="content-disposition"): p.get_payload(decode=True) for p in msg.get_payload()}
+        self.seen.append(part)
+        if isinstance(self.reply["value"], int):
+            self.send_response(self.reply["value"])
+            return self.end_headers()
+        data = json.dumps({"stream_id": part["stream_id"].decode(), "frame_id": int(part["frame_id"]),
+                           "directions": self.reply["value"]}).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def side(count, ratio=None, density=None, status="ok"):
+    return {"status": status, "count": count, "capacity": None, "density_ratio": ratio, "density": density}
+
+
 class ApiTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -161,6 +188,56 @@ class ApiTest(unittest.TestCase):
         if res.get("Set-Cookie"):
             self.cookie = res["Set-Cookie"].split(";")[0]
         return code, json.loads(raw) if "json" in res["Content-Type"] else raw.decode("utf-8-sig")
+
+    def frame(self, data=b"\xff\xd8\xff-anh", kind="image/jpeg", stream="s1"):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.server.server_port}/api/frame", data=data,
+                                     headers={"Content-Type": kind, "X-Stream": stream, "Cookie": self.cookie})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read()).get("ai")
+        except urllib.error.HTTPError as e:
+            return e.code, None
+
+    def test_frame_goes_to_ai_and_counts_reach_lights(self):
+        self.assertEqual(self.frame()[0], 401)
+        self.login()
+        self.assertEqual(self.frame(), (200, "off"))
+        self.assertEqual(self.call("/api/state")[1]["vision"], {"status": "off"})
+        reply, seen = {}, []
+        ai = ThreadingHTTPServer(("127.0.0.1", 0), type("Ai", (FakeAi,), {"reply": reply, "seen": seen}))
+        threading.Thread(target=ai.serve_forever, daemon=True).start()
+        self.app.ai = AiClient(f"http://127.0.0.1:{ai.server_port}")
+        off = side(None, status="unavailable")
+        cars = lambda: self.app.device.state()["cars"]
+
+        reply["value"] = {"north": side(8, .8, "high"), "east": side(2, .25, "low"), "south": off, "west": off}
+        self.assertEqual(self.frame(), (200, "ok"))
+        self.assertEqual(cars(), {"A": 8, "B": 2})
+        vision = self.call("/api/state")[1]["vision"]
+        self.assertEqual((vision["status"], vision["a"]["density"], vision["b"]["count"]), ("ok", "high", 2))
+        self.assertEqual(seen[0]["image"], b"\xff\xd8\xff-anh")
+        self.assertTrue(seen[0]["observed_at"].endswith(b"Z"))
+
+        reply["value"] = {"north": side(55, status="uncalibrated"), "east": side(3), "south": off, "west": off}
+        self.assertEqual(self.frame(), (200, "ok"))
+        self.assertEqual(cars(), {"A": 40, "B": 3})
+        reply["value"] = {"north": off, "east": side(9), "south": off, "west": off}
+        self.assertEqual(self.frame(), (200, "ok"))
+        self.assertEqual(cars(), {"A": 40, "B": 3})  # thiếu một hướng thì giữ nguyên, không ghi 0
+        for bad in (503, {"north": side(-1), "east": side(1)}, {"north": side(1)}):
+            reply["value"] = bad
+            self.assertEqual(self.frame(stream="s2"), (200, "error"))
+        self.assertEqual([p["frame_id"] for p in seen], [b"1", b"2", b"3", b"1", b"2", b"3"])
+        self.assertEqual(self.call("/api/state")[1]["vision"]["status"], "error")
+
+        with self.app.ai.busy:
+            self.assertEqual(self.frame(), (200, "busy"))
+        self.assertEqual(self.frame(kind="text/plain")[0], 415)
+        self.assertEqual(self.frame(data=b"<html>")[0], 415)
+        self.assertEqual(self.frame(stream="a b")[0], 400)
+        ai.shutdown()
+        ai.server_close()
+        self.assertEqual(self.frame(), (200, "error"))
 
     def login(self):
         self.assertEqual(self.call("/api/login", {"pin": "123456"})[0], 200)
