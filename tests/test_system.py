@@ -2,10 +2,12 @@
 import email
 import json
 import random
+import socket
 import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -15,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from controller import Controller
+import server
 from server import AiClient, App, DeviceError, HttpDevice, SimDevice, Store, make_server
 
 LIT = {"GREEN": 2, "YELLOW": 1, "RED": 0}
@@ -114,7 +117,7 @@ class FakeNodeMcu(BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         q = dict(urllib.parse.parse_qsl(url.query))
         if self.headers.get("X-Key") != "khoa":
-            return self.reply(401, {})
+            return self.reply(401, {"error": "key"})
         if url.path == "/command" and not self.ctl.command(q["op"]):
             return self.reply(409, {})
         if url.path == "/count":
@@ -292,6 +295,41 @@ class ApiTest(unittest.TestCase):
         light = self.call("/api/state")[1]["light"]
         self.assertTrue(light["aiOk"])
         self.assertEqual(light["cars"], {"A": 5, "B": 2})
+
+    def test_auto_finds_board_and_searches_again(self):
+        node = ThreadingHTTPServer(("127.0.0.1", 0), type("Node", (FakeNodeMcu,), {"ctl": Controller()}))
+        threading.Thread(target=node.serve_forever, daemon=True).start()
+        self.assertTrue(server.is_board("127.0.0.1", node.server_port))
+        self.assertFalse(server.is_board("127.0.0.1", self.server.server_port))  # máy chủ web khác
+        slow = socket.create_server(("127.0.0.1", 0))  # board thật trả lời xong không đóng kết nối ngay
+        self.addCleanup(slow.close)
+        held = []
+
+        def answer():
+            conn = slow.accept()[0]
+            held.append(conn)
+            conn.recv(1024)
+            conn.sendall(b'HTTP/1.0 401 Unauthorized\r\n\r\n{"error":"key"}')
+
+        threading.Thread(target=answer, daemon=True).start()
+        self.assertTrue(server.is_board("127.0.0.1", slow.getsockname()[1]))
+        held[0].close()
+        device = HttpDevice("auto", "khoa")
+        device.port = node.server_port
+        with unittest.mock.patch("server.find_board", return_value="127.0.0.1") as find, unittest.mock.patch("builtins.print"):
+            for _ in range(3):
+                self.assertEqual(device.state()["state"], "GREEN")
+            self.assertEqual(find.call_count, 1)
+            node.shutdown()
+            node.server_close()
+            for _ in range(3):
+                with self.assertRaises(DeviceError):
+                    device.state()
+            self.assertEqual(find.call_count, 1)  # vừa dò xong thì chờ, không dò liên tục
+            device.searched -= 10
+            with self.assertRaises(DeviceError):
+                device.state()
+            self.assertEqual(find.call_count, 2)
 
     def test_nodemcu_contract_and_disconnect(self):
         self.server.shutdown()

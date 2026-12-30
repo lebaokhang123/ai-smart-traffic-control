@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
+#include <ESP8266mDNS.h>
 #include "secrets.h"  // Tạo từ include/secrets.example.h
 
 const uint8_t PINS[2][3] = {{D1, D2, D5}, {D6, D7, D8}};  // [A, B] x {đỏ, vàng, xanh}
@@ -144,6 +145,28 @@ void handleTiming() {
   sendState();
 }
 
+// ---------- WiFi ----------
+// Board luôn phát WiFi riêng (192.168.4.1) và vào thêm mạng chung nếu có khai báo.
+// Khi chưa vào được mạng chung mà có máy đang nối WiFi riêng thì ngừng dò, vì dò mạng làm rớt máy đó.
+void keepWifi() {
+  static uint32_t checkedAt = 0;
+  static bool wasJoined = false;
+  if (!SHARED_WIFI_NAME[0] || millis() - checkedAt < 3000) return;
+  checkedAt = millis();
+  bool joined = WiFi.status() == WL_CONNECTED;
+  if (joined && !wasJoined) {
+    MDNS.begin("dengiaothong");
+    MDNS.addService("http", "tcp", 80);
+    Serial.printf("Da vao mang chung: http://%s hoac http://dengiaothong.local\n", WiFi.localIP().toString().c_str());
+  } else if (!joined) {
+    if (wasJoined) { MDNS.end(); Serial.println("Mat mang chung, dang thu lai"); }
+    bool searching = WiFi.getMode() & WIFI_STA, busy = WiFi.softAPgetStationNum() > 0;
+    if (searching && busy) WiFi.enableSTA(false);
+    else if (!searching && !busy) WiFi.begin(SHARED_WIFI_NAME, SHARED_WIFI_PASS);
+  }
+  wasJoined = joined;
+}
+
 void setup() {
   Serial.begin(115200);
   for (auto &r : PINS)
@@ -155,6 +178,8 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_NAME, WIFI_PASS);
+  WiFi.hostname("dengiaothong");
+  if (SHARED_WIFI_NAME[0]) WiFi.begin(SHARED_WIFI_NAME, SHARED_WIFI_PASS);
   server.collectHeaders("X-Key");
   server.on("/state", HTTP_GET, [] { if (allowed()) sendState(); });
   server.on("/command", HTTP_POST, handleCommand);
@@ -168,6 +193,8 @@ void setup() {
 
 void loop() {
   server.handleClient();
+  keepWifi();
+  if (WiFi.status() == WL_CONNECTED) MDNS.update();
   uint32_t now = millis();
   if (now - lastMs >= 20) {
     step((long)(now - lastMs));
