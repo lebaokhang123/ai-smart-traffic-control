@@ -36,6 +36,9 @@ class ControllerTest(unittest.TestCase):
                     c.set_count(rnd.randrange(16), rnd.randrange(16))
                 elif x < .02:
                     c.command(rnd.choice(["A", "B", "RED", "NEXT", "RELEASE"]))
+                elif x < .022:
+                    c.set_timing(rnd.randrange(5, 60), rnd.randrange(5, 60))
+                c.touch()
                 c.step(.1)
                 t += .1
                 now = lamps(c)
@@ -66,16 +69,30 @@ class ControllerTest(unittest.TestCase):
         c.step(5.5)
         self.assertEqual(c.green_time("A"), 12)
 
-    def test_hold_expires(self):
+    def test_hold_stays_until_release_or_lost_contact(self):
+        for action, state in (("B", "GREEN"), ("RED", "RED")):
+            c = Controller()
+            c.command(action)
+            for _ in range(6000):
+                c.touch()
+                c.step(.1)
+            self.assertEqual((c.state, c.op), (state, action))
+            for _ in range(102):
+                c.step(.1)
+            self.assertIsNone(c.op)
+
+    def test_custom_seconds(self):
         c = Controller()
-        c.command("RED")
-        for _ in range(250):
+        c.step(4)
+        c.set_timing(40, 6)
+        self.assertEqual((c.plan, c.left), (40, 36))
+        for _ in range(362 + 40):
             c.step(.1)
-        self.assertEqual((c.state, c.op), ("RED", "RED"))
-        for _ in range(60):
-            c.step(.1)
-        self.assertIsNone(c.op)
-        self.assertEqual(c.state, "GREEN")
+        self.assertEqual((c.road, c.state, c.plan), ("B", "GREEN", 6))
+        c.set_count(5, 0)
+        self.assertEqual((c.green_time("A"), c.green_time("B")), (40, 6))
+        c.set_count(0, 8)
+        self.assertEqual((c.green_time("A"), c.green_time("B")), (36, 30))
 
 
 class FakeNodeMcu(BaseHTTPRequestHandler):
@@ -101,6 +118,9 @@ class FakeNodeMcu(BaseHTTPRequestHandler):
             return self.reply(409, {})
         if url.path == "/count":
             self.ctl.set_count(int(q["a"]), int(q["b"]))
+        if url.path == "/timing":
+            self.ctl.set_timing(int(q["a"]), int(q["b"]))
+        self.ctl.touch()
         self.reply(200, self.ctl.snapshot())
 
     do_GET = do_POST = handle_any
@@ -160,10 +180,22 @@ class ApiTest(unittest.TestCase):
         self.app.poll()
         text = [e["message"] for e in self.call("/api/history")[1]["events"]]
         self.assertIn("Giữ xanh đường B", text)
-        self.assertNotIn("Hết thời gian giữ, tự trả về tự động", text)
+        self.assertNotIn("Đèn mất liên lạc với backend nên đã bỏ lệnh giữ", text)
         self.assertIn("Giữ xanh đường B", self.call("/api/history.csv")[1])
         self.call("/api/logout", {})
         self.assertEqual(self.call("/api/command", {"action": "A"})[0], 401)
+
+    def test_timing_is_validated_and_saved(self):
+        self.assertEqual(self.call("/api/timing", {"a": 20, "b": 15})[0], 401)
+        self.login()
+        for bad in ({"a": 4, "b": 15}, {"a": 121, "b": 15}, {"a": 20.5, "b": 15}, {"a": "20", "b": 15}, {"a": 20}):
+            self.assertEqual(self.call("/api/timing", bad)[0], 400)
+        self.assertEqual(self.call("/api/timing", {"a": 20, "b": 15})[0], 200)
+        self.app.poll()
+        self.assertEqual(self.call("/api/state")[1]["light"]["base"], {"A": 20, "B": 15})
+        restarted = App(SimDevice(), self.store, "123456", "khoa-ai")
+        restarted.poll()
+        self.assertEqual(restarted.current["base"], {"A": 20, "B": 15})
 
     def test_port_cannot_be_opened_twice(self):
         with self.assertRaises(OSError):
@@ -199,6 +231,8 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/command", {"action": "NEXT"})[0], 409)
         self.assertEqual(self.call("/api/ai/count", {"a": 4, "b": 1}, X_AI_Key="khoa-ai")[0], 200)
         self.assertEqual(ctl.cars, {"A": 4, "B": 1})
+        self.assertEqual(self.call("/api/timing", {"a": 25, "b": 9})[0], 200)
+        self.assertEqual(ctl.base, {"A": 25, "B": 9})
         node.shutdown()
         node.server_close()
         self.app.poll()

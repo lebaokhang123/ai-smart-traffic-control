@@ -29,6 +29,8 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #who { padding: 10px 12px; border-radius: 6px; background: #e0ecff; margin-bottom: 12px; }
   #who.human { background: #ffe8cc; }
+  #timing { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e4e7eb; }
+  #timing input { width: 120px; }
   #msg { min-height: 24px; margin: 10px 0 0; color: #b91c1c; }
   form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
   form label { display: grid; }
@@ -71,7 +73,12 @@
         <button data-act="RELEASE">Trả về tự động</button>
         <button id="logout">Đăng xuất</button>
       </div>
-      <p>Lệnh giữ tự hết sau 30 giây. Bấm lại để giữ tiếp.</p>
+      <p>Chọn đường thì đèn giữ nguyên cho đến khi bấm “Trả về tự động”.</p>
+      <form id="timing">
+        <label for="secA">Xanh đường A (giây)<input id="secA" type="number" min="5" max="120" step="1" required></label>
+        <label for="secB">Xanh đường B (giây)<input id="secB" type="number" min="5" max="120" step="1" required></label>
+        <button>Áp dụng</button>
+      </form>
     </div>
     <p id="msg" role="alert"></p>
   </section>
@@ -83,7 +90,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const SOURCES = { NGUOI: 'Người', AI: 'AI', DU_PHONG: 'Cố định', HE_THONG: 'Hệ thống' };
-let busy = false;
+let busy = false, editing = false;  // editing: đang nhập số giây, không ghi đè
 
 async function api(path, body) {
   const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -119,8 +126,10 @@ function render(s) {
   $('phase').textContent = L.state === 'RED' ? 'Cả hai đường đỏ' : `Đường ${L.road} ${L.state === 'GREEN' ? 'xanh' : 'vàng'}, đường ${rest} đỏ`;
   $('left').textContent = holding ? 'Đang giữ' : `${Math.ceil(L.left)} giây`;
   $('ai').textContent = L.aiOk ? `AI: A ${L.cars.A} xe, B ${L.cars.B} xe` : 'AI: chưa có dữ liệu';
+  if (!editing) { $('secA').value = L.base.A; $('secB').value = L.base.B; }
   $('who').className = L.op ? 'human' : '';
-  $('who').textContent = L.op ? `Người đang điều khiển, còn ${Math.ceil(L.opLeft)} giây` : L.aiOk ? 'Tự động theo số xe từ AI' : 'Tự động, chu kỳ cố định 12 giây';
+  $('who').textContent = L.op ? (L.op === 'RED' ? 'Người đang điều khiển: dừng cả hai đường' : `Người đang điều khiển: giữ xanh đường ${L.op}`)
+    : L.aiOk ? 'Tự động theo số xe từ AI' : `Tự động: A xanh ${L.base.A} giây, B xanh ${L.base.B} giây`;
 }
 function backendLost() { render({ online: false, device: 'backend', light: null, operator: !$('controls').hidden }); }
 
@@ -139,12 +148,19 @@ async function history() {
 }
 async function act(path, body) {
   if (busy) return;
+  let ok = true;
   busy = true; $('msg').textContent = '';
-  try { await api(path, body); } catch (e) { $('msg').textContent = e.message; }
+  try { await api(path, body); } catch (e) { ok = false; $('msg').textContent = e.message; }
   busy = false;
   await refresh(); history();
+  return ok;
 }
 document.querySelectorAll('[data-act]').forEach(b => { b.onclick = () => act('/api/command', { action: b.dataset.act }); });
+$('timing').oninput = () => { editing = true; };
+$('timing').onsubmit = async e => {
+  e.preventDefault();
+  if (await act('/api/timing', { a: Number($('secA').value), b: Number($('secB').value) })) setTimeout(() => { editing = false; }, 1000);
+};
 $('logout').onclick = () => act('/api/logout', {});
 $('login').onsubmit = async e => { e.preventDefault(); const pin = $('pin').value; $('pin').value = ''; await act('/api/login', { pin }); };
 (async function loop() { await refresh(); setTimeout(loop, 500); })();

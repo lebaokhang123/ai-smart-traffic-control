@@ -58,17 +58,19 @@ On Windows you can also double-click `run_simulation.bat`. Then:
 | Next phase | Ends the current green early |
 | Return to automatic | Gives control back to the automatic cycle |
 
-Operator commands take priority over automatic control and expire after 30 seconds. Every change of direction still goes through yellow (3 s) and all-red (1 s).
+Operator commands take priority over automatic control and stay active, with no countdown, until the operator returns to automatic. If the lights lose contact with the backend for 10 seconds, they return to automatic by themselves. Every change of direction still goes through yellow (3 s) and all-red (1 s).
 
 ### Automatic timing
 
+The operator can enter the green time for each road (5–120 seconds, 12 by default). It takes effect immediately and is kept after a restart.
+
 ```text
-green = 12 + 2 × (vehicles on this road) − (vehicles on the other road) ÷ 2
+green = seconds set for this road + 2 × (vehicles on this road) − (vehicles on the other road) ÷ 2
         + 8 if at least 6 vehicles are waiting
-limited to 8–30 seconds
+limited to 8–30 seconds, widened if the set time is outside that range
 ```
 
-If no vehicle count arrives for 5 seconds, each road gets a fixed 12-second green.
+If no vehicle count arrives for 5 seconds, each road uses exactly the seconds set by the operator.
 
 ### Backend API
 
@@ -79,6 +81,7 @@ If no vehicle count arrives for 5 seconds, each road gets a fixed 12-second gree
 | `GET /api/history.csv` | Public | Full history for reports |
 | `POST /api/login`, `/api/logout` | PIN | Operator session |
 | `POST /api/command` | Operator | `{"action": "A"}`; also `B`, `RED`, `NEXT`, `RELEASE` |
+| `POST /api/timing` | Operator | Green seconds in automatic mode: `{"a": 20, "b": 15}` |
 | `POST /api/ai/count` | `X-AI-Key` header | **Reserved for the AI module**: `{"a": 5, "b": 2}`, about once per second |
 
 `POST` requests must be JSON. The AI key is `ai_key` in `backend/data/config.json`.

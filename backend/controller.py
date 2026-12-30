@@ -8,9 +8,10 @@ YELLOW = 3
 ALL_RED = 1
 MIN_GREEN = 8
 MAX_GREEN = 30
-BASE_GREEN = 12
-AI_TIMEOUT = 5    # quá số giây này không có dữ liệu AI thì dùng BASE_GREEN
-OP_HOLD = 30      # lệnh của người tự hết hạn, tránh quên trả quyền
+DEFAULT_GREEN = 12
+MIN_SET, MAX_SET = 5, 120  # giới hạn số giây xanh người dùng được nhập
+AI_TIMEOUT = 5    # quá số giây này không có dữ liệu AI thì dùng số giây đã đặt
+CONTACT_TIMEOUT = 10  # mất liên lạc với backend thì tự bỏ lệnh giữ của người
 RELEASE_GREEN = 5
 EPS = 1e-9
 
@@ -24,9 +25,10 @@ def other(road):
 class Controller:
     def __init__(self):
         self.cars = {"A": 0, "B": 0}
+        self.base = {"A": DEFAULT_GREEN, "B": DEFAULT_GREEN}
         self.ai_age = float("inf")
+        self.contact_age = 0.0
         self.op = None
-        self.op_left = 0.0
         self.seq = 0
         self._green("A")
 
@@ -35,11 +37,12 @@ class Controller:
         return self.ai_age <= AI_TIMEOUT
 
     def green_time(self, road):
+        base = self.base[road]
         if not self.ai_ok:
-            return BASE_GREEN
+            return base
         q = self.cars[road]
-        t = BASE_GREEN + 2 * q - self.cars[other(road)] // 2 + (8 if q >= 6 else 0)
-        return max(MIN_GREEN, min(MAX_GREEN, t))
+        t = base + 2 * q - self.cars[other(road)] // 2 + (8 if q >= 6 else 0)
+        return max(min(MIN_GREEN, base), min(max(MAX_GREEN, base), t))
 
     def _green(self, road):
         self.state, self.road = "GREEN", road
@@ -55,10 +58,21 @@ class Controller:
         self.cars = {"A": a, "B": b}
         self.ai_age = 0.0
 
+    def touch(self):
+        """Backend còn liên lạc."""
+        self.contact_age = 0.0
+
+    def set_timing(self, a, b):
+        self.base = {"A": a, "B": b}
+        if self.state == "GREEN" and not self.op and not self.ai_ok:
+            used = self.plan - self.left  # áp dụng ngay cho lượt xanh đang chạy
+            self.plan = self.base[self.road]
+            self.left = max(1.0, self.plan - used)
+
     def command(self, action):
         """Trả về False nếu lệnh không áp dụng được ở trạng thái hiện tại."""
         if action in ("A", "B", "RED"):
-            self.op, self.op_left = action, float(OP_HOLD)
+            self.op = action
             return True
         if action == "RELEASE":
             self._release()
@@ -70,16 +84,15 @@ class Controller:
 
     def _release(self):
         if self.op:
-            self.op, self.op_left = None, 0.0
+            self.op = None
             if self.state == "GREEN":
                 self.left = float(RELEASE_GREEN)
 
     def step(self, dt):
         self.ai_age += dt
-        if self.op:
-            self.op_left -= dt
-            if self.op_left <= EPS:
-                self._release()
+        self.contact_age += dt
+        if self.contact_age > CONTACT_TIMEOUT:
+            self._release()
         if self.state == "GREEN" and self.op:
             if self.op != self.road:
                 self._yellow()
@@ -98,6 +111,6 @@ class Controller:
         return {
             "state": self.state, "road": self.road, "left": round(self.left, 1),
             "plan": self.plan, "source": self.source, "seq": self.seq,
-            "op": self.op, "opLeft": round(self.op_left, 1),
+            "op": self.op, "base": dict(self.base),
             "cars": dict(self.cars), "aiOk": self.ai_ok,
         }

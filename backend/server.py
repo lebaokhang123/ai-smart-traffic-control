@@ -24,7 +24,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from controller import ACTIONS, Controller
+from controller import ACTIONS, DEFAULT_GREEN, MAX_SET, MIN_SET, Controller
 
 HERE = Path(__file__).resolve().parent
 SESSION_SECONDS = 8 * 3600
@@ -56,6 +56,7 @@ class SimDevice:
     def state(self):
         with self.lock:
             self._advance()
+            self.ctl.touch()
             return self.ctl.snapshot()
 
     def command(self, action):
@@ -67,6 +68,11 @@ class SimDevice:
         with self.lock:
             self._advance()
             self.ctl.set_count(a, b)
+
+    def timing(self, a, b):
+        with self.lock:
+            self._advance()
+            self.ctl.set_timing(a, b)
 
 
 class HttpDevice:
@@ -100,6 +106,9 @@ class HttpDevice:
     def count(self, a, b):
         self._call("POST", "/count", a=a, b=b)
 
+    def timing(self, a, b):
+        self._call("POST", "/timing", a=a, b=b)
+
 
 class Store:
     def __init__(self, path):
@@ -109,11 +118,20 @@ class Store:
             self.db.execute("""CREATE TABLE IF NOT EXISTS events(
                 id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, source TEXT NOT NULL,
                 message TEXT NOT NULL, road TEXT, seconds INTEGER, cars INTEGER)""")
+            self.db.execute("CREATE TABLE IF NOT EXISTS timing(road TEXT PRIMARY KEY, seconds INTEGER NOT NULL)")
 
     def add(self, source, message, road=None, seconds=None, cars=None):
         with self.lock, self.db:
             self.db.execute("INSERT INTO events(ts,source,message,road,seconds,cars) VALUES(?,?,?,?,?,?)",
                             (int(time.time()), source, message, road, seconds, cars))
+
+    def timing(self):
+        with self.lock:
+            return {"A": DEFAULT_GREEN, "B": DEFAULT_GREEN, **dict(self.db.execute("SELECT road,seconds FROM timing"))}
+
+    def save_timing(self, timing):
+        with self.lock, self.db:
+            self.db.executemany("INSERT OR REPLACE INTO timing VALUES(?,?)", timing.items())
 
     def recent(self, limit):
         with self.lock:
@@ -131,6 +149,8 @@ class App:
         self.device, self.store, self.pin, self.ai_key = device, store, pin, ai_key
         self.lock = threading.Lock()
         self.current, self.online = None, None
+        self.timing = store.timing()
+        self.timing_lock = threading.Lock()
         self.sessions = {}
         self.fails, self.locked_until = 0, 0.0
         self.release_sent = False
@@ -140,6 +160,10 @@ class App:
     def poll(self):
         try:
             new = self.device.state()
+            with self.timing_lock:  # board vừa khởi động lại thì gửi lại số giây đã đặt
+                if new["base"] != self.timing:
+                    self.device.timing(self.timing["A"], self.timing["B"])
+                    new = self.device.state()
         except DeviceError as e:
             with self.lock:
                 changed, self.online = self.online is not False, False
@@ -155,7 +179,7 @@ class App:
         if not was_online:
             self.store.add("HE_THONG", f"Đã kết nối: {self.device.name}")
         if expired:
-            self.store.add("HE_THONG", "Hết thời gian giữ, tự trả về tự động")
+            self.store.add("HE_THONG", "Đèn mất liên lạc với backend nên đã bỏ lệnh giữ")
         if not old or old["seq"] != new["seq"]:
             road = new["road"]
             human = new["source"] == "NGUOI"
@@ -193,6 +217,14 @@ class App:
     def logout(self, token):
         with self.lock:
             self.sessions.pop(token, None)
+
+    def set_timing(self, a, b):
+        timing = {"A": a, "B": b}
+        with self.timing_lock:
+            self.device.timing(a, b)
+            self.timing = timing
+            self.store.save_timing(timing)
+        self.store.add("NGUOI", f"Đặt đèn xanh: A {a} giây, B {b} giây")
 
     def command(self, action):
         if action == "RELEASE":
@@ -300,6 +332,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail(400, "Lệnh không hợp lệ")
                 if not app.command(action):
                     return self.fail(409, "Chỉ chuyển pha được khi đèn đang xanh ở chế độ tự động")
+                return self.send(200, {"ok": True})
+            if path == "/api/timing":
+                if not app.is_operator(self.token):
+                    return self.fail(401, "Cần đăng nhập người điều hành")
+                a, b = data.get("a"), data.get("b")
+                if not all(type(n) is int and MIN_SET <= n <= MAX_SET for n in (a, b)):
+                    return self.fail(400, f"Số giây phải là số nguyên từ {MIN_SET} đến {MAX_SET}")
+                app.set_timing(a, b)
                 return self.send(200, {"ok": True})
             # Cổng chừa cho AI: {"a": 5, "b": 2}, gửi khoảng mỗi giây, kèm header X-AI-Key
             if path == "/api/ai/count":

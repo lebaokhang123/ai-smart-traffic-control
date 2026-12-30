@@ -9,9 +9,11 @@
 
 const uint8_t PINS[2][3] = {{D1, D2, D5}, {D6, D7, D8}};  // [A, B] x {đỏ, vàng, xanh}
 
-const long YELLOW_MS = 3000, ALL_RED_MS = 1000, RELEASE_GREEN_MS = 5000, OP_HOLD_MS = 30000;
-const int MIN_GREEN = 8, MAX_GREEN = 30, BASE_GREEN = 12, MAX_CARS = 40;
+const long YELLOW_MS = 3000, ALL_RED_MS = 1000, RELEASE_GREEN_MS = 5000;
+const int MIN_GREEN = 8, MAX_GREEN = 30, DEFAULT_GREEN = 12, MAX_CARS = 40;
+const int MIN_SET = 5, MAX_SET = 120;            // Giới hạn số giây xanh người dùng được nhập
 const uint32_t AI_TIMEOUT_MS = 5000;
+const uint32_t CONTACT_TIMEOUT_MS = 10000;       // Mất liên lạc với backend thì bỏ lệnh giữ của người
 
 enum State { RED, YELLOW, GREEN };               // Trùng thứ tự đèn trong PINS
 enum Op { OP_NONE, OP_A, OP_B, OP_RED };         // Lệnh của người điều hành
@@ -19,11 +21,12 @@ const char *STATE_NAME[] = {"RED", "YELLOW", "GREEN"};
 
 State state = GREEN;
 Op op = OP_NONE;
-int road = 0, plan = BASE_GREEN;                 // road: 0 = A, 1 = B
-long leftMs = 0, opLeftMs = 0;
+int road = 0, plan = DEFAULT_GREEN;                // road: 0 = A, 1 = B
+long leftMs = 0;
 int cars[2] = {0, 0};
+int base[2] = {DEFAULT_GREEN, DEFAULT_GREEN};    // Số giây xanh đặt cho A, B
 bool aiFresh = false;
-uint32_t aiAt = 0, lastMs = 0, seq = 0;
+uint32_t aiAt = 0, contactAt = 0, lastMs = 0, seq = 0;
 const char *source = "DU_PHONG";
 ESP8266WebServer server(80);
 
@@ -38,9 +41,9 @@ void showLamps() {
 }
 
 int greenTime(int r) {
-  if (!aiFresh) return BASE_GREEN;
-  int q = cars[r];
-  return constrain(BASE_GREEN + 2 * q - cars[1 - r] / 2 + (q >= 6 ? 8 : 0), MIN_GREEN, MAX_GREEN);
+  if (!aiFresh) return base[r];
+  int q = cars[r], t = base[r] + 2 * q - cars[1 - r] / 2 + (q >= 6 ? 8 : 0);
+  return constrain(t, min(MIN_GREEN, base[r]), max(MAX_GREEN, base[r]));
 }
 
 void enterGreen(int r) {
@@ -62,13 +65,12 @@ void enterYellow() {
 void release() {
   if (op == OP_NONE) return;
   op = OP_NONE;
-  opLeftMs = 0;
   if (state == GREEN) leftMs = RELEASE_GREEN_MS;
 }
 
 void step(long dt) {
   if (aiFresh && millis() - aiAt > AI_TIMEOUT_MS) aiFresh = false;
-  if (op != OP_NONE && (opLeftMs -= dt) <= 0) release();
+  if (millis() - contactAt > CONTACT_TIMEOUT_MS) release();
   if (state == GREEN && op != OP_NONE) {
     if (op != (road == 0 ? OP_A : OP_B)) enterYellow();  // Đổi hướng luôn qua vàng
     return;
@@ -82,7 +84,10 @@ void step(long dt) {
 
 // ---------- API cho backend ----------
 bool allowed() {
-  if (server.header("X-Key") == DEVICE_KEY) return true;
+  if (server.header("X-Key") == DEVICE_KEY) {
+    contactAt = millis();
+    return true;
+  }
   server.send(401, "application/json", "{\"error\":\"key\"}");
   return false;
 }
@@ -92,9 +97,9 @@ void sendState() {
   char out[260];
   snprintf(out, sizeof(out),
            "{\"state\":\"%s\",\"road\":\"%s\",\"left\":%.1f,\"plan\":%d,\"source\":\"%s\",\"seq\":%lu,"
-           "\"op\":%s,\"opLeft\":%.1f,\"cars\":{\"A\":%d,\"B\":%d},\"aiOk\":%s}",
+           "\"op\":%s,\"base\":{\"A\":%d,\"B\":%d},\"cars\":{\"A\":%d,\"B\":%d},\"aiOk\":%s}",
            STATE_NAME[state], road == 0 ? "A" : "B", leftMs / 1000.0, plan, source, (unsigned long)seq,
-           OPS[op], opLeftMs / 1000.0, cars[0], cars[1], aiFresh ? "true" : "false");
+           OPS[op], base[0], base[1], cars[0], cars[1], aiFresh ? "true" : "false");
   server.send(200, "application/json", out);
 }
 
@@ -103,7 +108,6 @@ void handleCommand() {
   String c = server.arg("op");
   if (c == "A" || c == "B" || c == "RED") {
     op = c == "A" ? OP_A : c == "B" ? OP_B : OP_RED;
-    opLeftMs = OP_HOLD_MS;
   } else if (c == "RELEASE") {
     release();
   } else if (c == "NEXT") {
@@ -125,6 +129,21 @@ void handleCount() {
   sendState();
 }
 
+void handleTiming() {
+  if (!allowed()) return;
+  int a = server.arg("a").toInt(), b = server.arg("b").toInt();
+  if (a < MIN_SET || a > MAX_SET || b < MIN_SET || b > MAX_SET)
+    return server.send(400, "application/json", "{\"error\":\"a, b\"}");
+  base[0] = a;
+  base[1] = b;
+  if (state == GREEN && op == OP_NONE && !aiFresh) {  // Áp dụng ngay cho lượt xanh đang chạy
+    long used = plan * 1000L - leftMs;
+    plan = base[road];
+    leftMs = max(1000L, plan * 1000L - used);
+  }
+  sendState();
+}
+
 void setup() {
   Serial.begin(115200);
   for (auto &r : PINS)
@@ -140,6 +159,7 @@ void setup() {
   server.on("/state", HTTP_GET, [] { if (allowed()) sendState(); });
   server.on("/command", HTTP_POST, handleCommand);
   server.on("/count", HTTP_POST, handleCount);
+  server.on("/timing", HTTP_POST, handleTiming);
   server.begin();
   Serial.printf("\nDen giao thong san sang: http://%s\n", WiFi.softAPIP().toString().c_str());
   enterGreen(0);
