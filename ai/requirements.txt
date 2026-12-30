@@ -1,3 +1,0 @@
-# Smart Traffic AI dependencies (D01-D02 data preparation)
-# Only add pinned packages required by scripts in this phase.
-pillow==11.1.0

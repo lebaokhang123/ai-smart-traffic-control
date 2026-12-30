@@ -40,7 +40,7 @@ ONNX so với checkpoint gốc: 166/166 box tương đương trên 12 ảnh tạ
 
 - [Manifest ONNX và số liệu triển khai](benchmark/results/deployment/)
 - [Ảnh minh chứng validation](benchmark/results/evidence/README.md)
-- Bộ kiểm thử Việt Nam: 16 clip + 16 ảnh nguồn, 100 khung hình được nhận diện; lưu riêng cho nhóm nghiệm thu học thuật. 600 ảnh validation cũng đã được xuất riêng với tổng số dự đoán/nhãn thật và checksum. Không lấy kết quả định tính này làm độ chính xác ngoài mẫu.
+- Bộ kiểm thử Việt Nam: 20 clip + 20 ảnh nguồn, 100 khung hình được nhận diện; lưu riêng cho nhóm nghiệm thu học thuật. 600 ảnh validation cũng đã được xuất riêng với tổng số dự đoán/nhãn thật và checksum. Không lấy kết quả định tính này làm độ chính xác ngoài mẫu.
 
 ### Chạy demo trên laptop/PC (Python 3.11, CPU)
 
@@ -74,9 +74,9 @@ curl.exe -X POST http://127.0.0.1:8765/api/detect -H "Content-Type: image/jpeg" 
 
 ## 5. Tàng kinh các | Tài liệu, nguồn và phạm vi
 
-- [Bộ test và 20 ảnh minh chứng Việt Nam](dataset/test/README.md) · [Benchmark](benchmark/README.md) · [Training](training/README.md) · [Models](models/README.md).
+- [Bộ test và 20 ảnh minh chứng Việt Nam](dataset/test/README.md) · [Benchmark](benchmark/README.md).
 - Dataset: [UVH-26-MV, IISc](https://huggingface.co/datasets/iisc-aim/UVH-26), CC BY 4.0, [bài báo](https://arxiv.org/abs/2511.02563). Ảnh minh chứng được bổ sung khung dự đoán và ghi nguồn. Nguồn Việt Nam: [UIT HCMC Traffic](https://mmlab.uit.edu.vn/dataset/2023/09/25/datasets9), [AIC HCMC 2020](https://github.com/hcmcaic/ai-challenge-2020); không tái phân phối media khi quyền chưa rõ.
 - Model UVH-26: [model card](https://huggingface.co/iisc-aim/UVH-26); YOLO của Ultralytics có [điều kiện AGPL-3.0](https://www.ultralytics.com/license) cần kiểm tra đối với trọng số/chương trình được phân phối. Không mặc định ONNX là artifact không có nghĩa vụ giấy phép.
-- Không commit notebook train, dữ liệu raw, checkpoint, cache, thông tin riêng, code nghiệp vụ Backend/ESP chưa được duyệt. Nhánh `feature/ai-review` chỉ preview; chưa merge nhánh chính.
+- Không commit notebook train, dữ liệu huấn luyện raw, checkpoint, cache, thông tin riêng, code nghiệp vụ Backend/ESP chưa được duyệt. Bộ test mẫu là ngoại lệ được tách riêng. Nhánh `feature/ai-review` chỉ preview; chưa merge nhánh chính.
 
 > Thiên lôi có thể động cửu tiêu, nhưng số liệu không được phép động một chữ. Có kiểm chứng mới có chân truyền.
