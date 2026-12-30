@@ -2,6 +2,7 @@
 
   python backend/server.py                              mô phỏng, chỉ mở trên máy này
   python backend/server.py --device http://192.168.4.1  điều khiển NodeMCU thật
+  python backend/server.py --device auto                tự tìm NodeMCU trong mạng WiFi đang dùng
   python backend/server.py --lan                        cho điện thoại cùng mạng truy cập
   python backend/server.py --ai http://127.0.0.1:8001   gửi hình từ web sang AI Engine
 
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import sqlite3
 import sys
 import threading
@@ -23,6 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -81,19 +84,69 @@ class SimDevice:
             self.ctl.set_timing(a, b)
 
 
+def is_board(addr, port=80):
+    """NodeMCU trả 401 kèm {"error":"key"} khi thiếu khóa, nên nhận ra được mà không phải gửi khóa đi."""
+    try:
+        with socket.create_connection((addr, port), timeout=1) as s:
+            s.sendall(f"GET /state HTTP/1.0\r\nHost: {addr}\r\n\r\n".encode())
+            reply = b""
+            while len(reply) < 4096:  # đọc đủ là dừng: board trả lời ngay nhưng 2 giây sau mới đóng kết nối
+                part = s.recv(1024)
+                reply += part
+                if b'"error"' in reply and b'"key"' in reply:
+                    return b" 401 " in reply.split(b"\r\n", 1)[0]
+                if not part:
+                    break
+        return False
+    except OSError:
+        return False
+
+
+def find_board():
+    """Dò NodeMCU trong mạng WiFi mà laptop đang dùng."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("192.0.2.1", 9))  # chỉ để hỏi hệ điều hành dùng card mạng nào, không gửi gì
+        mine = s.getsockname()[0]
+    hosts = [f"{mine.rsplit('.', 1)[0]}.{i}" for i in range(1, 255)]
+    with ThreadPoolExecutor(64) as pool:
+        for addr, found in zip(hosts, pool.map(is_board, hosts)):
+            if found:
+                return addr
+    raise OSError("không thấy NodeMCU")
+
+
 class HttpDevice:
     """NodeMCU chạy iot/traffic_light_controller."""
     name = "NodeMCU"
 
     def __init__(self, url, key):
-        self.url, self.key = url.rstrip("/"), key
+        self.auto = url == "auto"
+        self.finding, self.searched = threading.Lock(), -60.0
+        parts = urllib.parse.urlsplit(url)
+        self.host, self.port, self.key = parts.hostname, parts.port or 80, key
+        self.addr = None
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
+    def _find(self):
+        with self.finding:
+            if self.addr:
+                return self.addr
+            if time.monotonic() - self.searched < 5:
+                raise OSError("vừa dò xong")
+            try:
+                self.addr = find_board()
+            finally:
+                self.searched = time.monotonic()
+            print(f"Tìm thấy NodeMCU ở {self.addr}", flush=True)
+            return self.addr
+
     def _call(self, method, path, **query):
-        url = self.url + path + ("?" + urllib.parse.urlencode(query) if query else "")
-        req = urllib.request.Request(url, method=method, headers={"X-Key": self.key},
-                                     data=b"" if method == "POST" else None)
+        addr = None
         try:
+            addr = self.addr or (self._find() if self.auto else self.host)
+            url = f"http://{addr}:{self.port}{path}" + ("?" + urllib.parse.urlencode(query) if query else "")
+            req = urllib.request.Request(url, method=method, headers={"X-Key": self.key},
+                                         data=b"" if method == "POST" else None)
             with self.opener.open(req, timeout=2) as res:
                 return json.loads(res.read())
         except urllib.error.HTTPError as e:
@@ -101,6 +154,8 @@ class HttpDevice:
                 return None
             raise DeviceError(f"NodeMCU trả lỗi {e.code}") from e
         except (OSError, ValueError) as e:
+            if self.auto and addr and self.addr == addr:
+                self.addr = None  # IP có thể đã đổi, lần sau dò lại
             raise DeviceError("Không kết nối được NodeMCU") from e
 
     def state(self):
@@ -493,11 +548,13 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description="Backend đèn giao thông thông minh")
-    p.add_argument("--device", help="địa chỉ NodeMCU, ví dụ http://192.168.4.1; bỏ trống để mô phỏng")
+    p.add_argument("--device", help="auto để tự tìm NodeMCU, hoặc địa chỉ như http://192.168.4.1; bỏ trống để mô phỏng")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--lan", action="store_true", help="cho thiết bị khác trong mạng truy cập")
     p.add_argument("--ai", help="địa chỉ AI Engine, ví dụ http://127.0.0.1:8001; bỏ trống nếu chưa có")
     args = p.parse_args()
+    if args.device and args.device != "auto" and not urllib.parse.urlsplit(args.device).hostname:
+        p.error("--device phải là auto hoặc có dạng http://192.168.4.1")
 
     data = HERE / "data"
     data.mkdir(exist_ok=True)
