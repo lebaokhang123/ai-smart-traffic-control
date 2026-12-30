@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Traffic · Kiểm thử nhận diện</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script src="/viewer.js" defer></script>
+</head>
+<body>
+  <header><span class="brand">Smart Traffic</span><span class="hardware" id="model">Đang kiểm tra ONNX…</span></header>
+  <main>
+    <section class="intro"><h1>Kiểm thử nhận diện giao thông</h1><p>YOLO11-S FP32 · 640 × 640 · confidence 0,25 · chạy trên máy này</p></section>
+    <div class="workspace">
+      <section class="stage" aria-label="Ảnh hoặc video đầu vào">
+        <div class="toolbar">
+          <label class="button primary">Mở ảnh hoặc video<input id="media" type="file" accept="image/*,video/*"></label>
+          <button id="play" disabled>Phát</button><button id="pause" disabled>Tạm dừng</button>
+          <button id="stop" disabled>Dừng</button><button id="reset">Đặt lại</button>
+        </div>
+        <div class="viewport">
+          <div id="placeholder">Chọn ảnh hoặc video để bắt đầu.</div>
+          <canvas id="view" hidden aria-label="Khung hình có hộp nhận diện"></canvas>
+          <video id="video" muted playsinline hidden></video>
+        </div>
+        <div class="stagebar"><span id="filename">Chưa chọn tệp</span><span id="frame">Khung hình —</span></div>
+      </section>
+      <aside>
+        <section class="card" aria-labelledby="count-heading">
+          <div class="status" id="status" role="status" aria-live="polite">Chưa có quan sát</div>
+          <h2 id="count-heading">Xe trong khung hình</h2><output class="total" id="total">—</output>
+          <dl id="counts" class="counts"></dl>
+        </section>
+        <section class="card">
+          <h2>Vùng quan sát</h2>
+          <p id="roi-state">Chưa gán ROI cho camera.</p>
+          <dl id="directions" class="counts"></dl>
+          <label class="button">Nạp cấu hình ROI<input id="roi" type="file" accept="application/json,.json"></label>
+          <button id="clear-roi">Bỏ ROI</button>
+        </section>
+        <section class="card measurements">
+          <h2>Hiệu năng local</h2>
+          <dl class="counts"><div><dt>Toàn luồng</dt><dd id="latency">—</dd></div><div><dt>ONNX CPU</dt><dd id="onnx">—</dd></div><div><dt>FPS xử lý</dt><dd id="fps">—</dd></div></dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
