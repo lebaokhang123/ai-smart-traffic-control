@@ -1,0 +1,4 @@
+rank,model_name,gpu_name,meets_p95_budget_500ms,ranking_basis,composite_score,finetuned_map50_95,delta_map50_95_pp,ap_motorcycle,mae_total,f1,latency_p95_ms,fps,model_size_mb,training_time_min
+1,RT-DETRv2-S,Tesla T4,True,"Common COCO AP và counting MAE; GPU đo khác nhau, tốc độ chỉ tham khảo.",0.7128,0.77817,-0.108,0.76747,5.515,0.72248,107.768,9.619,77.06,173.98
+2,YOLO11-S,Tesla T4,True,"Common COCO AP và counting MAE; GPU đo khác nhau, tốc độ chỉ tham khảo.",0.375,0.69314,13.99,0.68043,2.10333,0.77937,97.014,14.276,36.36,138.92
+3,DAMO-YOLO-T,NVIDIA L4,True,"Common COCO AP và counting MAE; GPU đo khác nhau, tốc độ chỉ tham khảo.",0.2085,0.72607,4.483,0.69855,6.55833,0.69268,73.042,14.398,65.79,171.85

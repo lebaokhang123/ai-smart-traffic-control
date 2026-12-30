@@ -1,0 +1,64 @@
+# Local Python environments and caches
+.venv*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.cache/
+hf_cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.tmp/
+
+# Credentials and local configuration
+.env*
+*.key
+*.pem
+*.pfx
+*.p12
+*.token
+kaggle.json
+credentials*.json
+secrets*.json
+secrets.toml
+**/configs/local*
+**/configs/*.local.*
+*.local.yaml
+*.local.yml
+*.local.json
+
+# AI datasets, manifests, references, and visual samples
+/dataset/raw/*
+/dataset/processed/*
+/dataset/manifests/*
+/dataset/visual_samples/*
+/dataset/references/*
+!/dataset/raw/.gitkeep
+!/dataset/processed/.gitkeep
+!/dataset/manifests/.gitkeep
+!/dataset/visual_samples/.gitkeep
+!/dataset/references/.gitkeep
+
+# Model weights and checkpoints
+/models/*
+!/models/.gitkeep
+!/models/README.md
+
+# Benchmark & training experiment outputs
+/benchmark/outputs/*
+/training/outputs/*
+/training/checkpoints/*
+runs/
+logs/
+*.log
+*.tmp
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.onnx.data
+*.engine
