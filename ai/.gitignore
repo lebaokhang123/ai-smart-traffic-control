@@ -36,16 +36,9 @@ secrets.toml
 /dataset/manifests/*
 /dataset/visual_samples/*
 /dataset/references/*
-!/dataset/raw/.gitkeep
-!/dataset/processed/.gitkeep
-!/dataset/manifests/.gitkeep
-!/dataset/visual_samples/.gitkeep
-!/dataset/references/.gitkeep
 
 # Model weights and checkpoints
 /models/*
-!/models/.gitkeep
-!/models/README.md
 
 # Benchmark & training experiment outputs
 /benchmark/outputs/*
@@ -62,3 +55,8 @@ logs/
 *.onnx
 *.onnx.data
 *.engine
+
+# Local-only reproducibility files (archived on AI owner machine)
+/dataset/scripts/
+/training/README.md
+/requirements.txt
