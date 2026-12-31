@@ -1,6 +1,6 @@
 # Tam phái tỷ võ | AI Benchmark
 
-Ba mô hình YOLO11-S, DAMO-YOLO-T và RT-DETRv2-S đã được so sánh trên **UVH-26-MV**, chung 3000 ảnh train, 600 ảnh validation, seed 42, 640 và 30 epoch. Kết quả DAMO T4→L4 là mốc đã nghiệm thu; thí nghiệm T4-only lưu riêng, chỉ cập nhật khi hoàn tất.
+Ba mô hình YOLO11-S, DAMO-YOLO-T và RT-DETRv2-S đã được so sánh trên **UVH-26-MV**, chung 3000 ảnh train, 600 ảnh validation, seed 42, 640 và 30 epoch. Kết quả DAMO T4→L4 là mốc đã nghiệm thu; thí nghiệm T4-only đã hoàn tất 30/30 epoch và đánh giá checkpoint; [đối chứng T4 mới](results/damo_t4_repeat/README.md), dữ liệu lần cũ giữ nguyên.
 
 - [Bảng kết quả](results/comparison_report/all_models_comparison.csv) · [Xếp hạng](results/comparison_report/final_ranking_recommendation.csv).
 - [Biểu đồ](results/comparison_report/) · [Minh chứng validation](results/evidence/README.md).
