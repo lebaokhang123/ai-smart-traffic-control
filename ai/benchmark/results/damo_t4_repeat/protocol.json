@@ -1,0 +1,22 @@
+{
+  "protocol": {
+    "commit": "319572eef367340267ab6ab8ae253527a71d7c3a",
+    "epochs": 30,
+    "seed": 42,
+    "imgsz": 640,
+    "batch": 16,
+    "train": 3000,
+    "val": 600,
+    "manifests": {
+      "train": "a8dbb9045fa3662c8dc348bf0831e6dd35796fe0aed5d3ea1b6c2f64dfffc418",
+      "val": "f8c3a46679374fab75d2b23e3c52e197e7be04ffc193352eb7d37550b2313c51"
+    },
+    "annotations": {
+      "train": "0376c9acd4b9d416a2483c7a0fcb7c2c4a1839c7402bc5fd0a76236eeb7b3de3",
+      "val": "33812fb276bc727007e63096b446335c48b97a2d70ccaed32ea603f77b0e6a03"
+    }
+  },
+  "pretrain_sha256": "751776e35dbd1f2ff61241910aaa70b8afee79751b3473275bdfc221ab23f5c6",
+  "gpu": "Tesla T4",
+  "helper_sha256": "6772d18575cdc65ecca8468e5ac948883fe73f6266903b5c860a660801187d28"
+}

@@ -1,0 +1,3 @@
+# Preserve original benchmark evidence bytes for SHA-256 verification.
+*.csv -text
+*.json -text
