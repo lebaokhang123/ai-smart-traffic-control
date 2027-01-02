@@ -65,9 +65,6 @@
   .count { font: 600 52px/1 var(--sign); font-variant-numeric: tabular-nums; margin-top: 10px; }
   .count.none { font-size: 26px; line-height: 52px; color: var(--soft); }
   .count small { font: 400 16px "Segoe UI", sans-serif; color: var(--soft); margin-left: 6px; }
-  .density { text-align: right; }
-  .meter { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--raised); margin-top: 12px; overflow: hidden; }
-  .meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--c, var(--soft)); transition: width .3s; }
 
   /* Bảng đếm và ngã tư */
   .clock { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
@@ -103,7 +100,7 @@
   @media (max-width: 560px) {
     header, main { padding-inline: 12px; } .panel { padding: 14px; } .roads { gap: 10px; }
     .tabs { width: 100%; } .tabs button { flex: 1; }
-    .road { grid-template-columns: 1fr; } .road .light, .density { text-align: left; }
+    .road { grid-template-columns: 1fr; } .road .light { text-align: left; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -140,8 +137,8 @@
       <input id="file" type="file" hidden>
     </section>
     <div class="roads">
-      <section class="panel road" id="roadA"><h2>Đường A</h2><p class="light"></p><p class="count"></p><p class="density"></p><div class="meter"><i></i></div></section>
-      <section class="panel road" id="roadB"><h2>Đường B</h2><p class="light"></p><p class="count"></p><p class="density"></p><div class="meter"><i></i></div></section>
+      <section class="panel road" id="roadA"><h2>Đường A</h2><p class="light"></p><p class="count"></p></section>
+      <section class="panel road" id="roadB"><h2>Đường B</h2><p class="light"></p><p class="count"></p></section>
     </div>
   </div>
   <div class="col">
@@ -194,7 +191,6 @@
 const $ = id => document.getElementById(id);
 const SOURCES = { NGUOI: 'Người', AI: 'AI', DU_PHONG: 'Cố định', HE_THONG: 'Hệ thống' };
 const LIGHTS = { GREEN: ['Xanh', 'var(--green)', 2], YELLOW: ['Vàng', 'var(--yellow)', 1], RED: ['Đỏ', 'var(--red)', 0] };
-const DENSITY = { low: ['Vắng', 'var(--green)'], medium: ['Vừa', 'var(--yellow)'], high: ['Đông', 'var(--red)'] };
 let busy = false, editing = false;  // editing: đang nhập số giây, không ghi đè
 let operator = false, vision = { status: 'off' };
 
@@ -217,9 +213,6 @@ function renderRoad(r, L) {
   const count = seen ? seen.count : L && L.aiOk ? L.cars[r] : null;
   q('.count').innerHTML = count === null ? 'Chưa đếm xe' : `${count}<small>xe</small>`;
   q('.count').classList.toggle('none', count === null);
-  const d = seen && DENSITY[seen.density];
-  q('.density').textContent = d ? d[0] : count === null ? '' : 'Chưa đánh giá độ đông';
-  q('.meter i').style.cssText = d ? `--c:${d[1]};width:${Math.round(seen.ratio * 100)}%` : '';
   $(`cars${r}`).querySelectorAll('.car').forEach((el, i) => el.classList.toggle('on', i < (count ?? 0)));
   $(`L${r}`).querySelectorAll('.lamp').forEach((el, i) => el.classList.toggle('on', !!light && i === light[2]));
 }
