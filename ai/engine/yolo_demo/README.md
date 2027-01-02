@@ -2,7 +2,7 @@
 
 Demo xem ảnh/video local trên Python 3.11 và CPU, không train, không API trả phí.
 
-1. Nhận file `yolo11s_fp32_640.onnx` cùng `yolo11s_fp32_640.manifest.json` từ người phụ trách AI; kiểm SHA-256 theo [manifest](../../benchmark/results/deployment/yolo11s_fp32_640.manifest.json). Đặt vào `ai/benchmark/outputs/yolo11s_demo/` tại root dự án. Trọng số không có trong preview public khi điều kiện phân phối chưa được chốt.
+1. File ONNX và manifest đã có sẵn trong [thư mục bàn giao](../../benchmark/outputs/yolo11s_demo/). Kiểm SHA-256 theo [manifest](../../benchmark/results/deployment/yolo11s_fp32_640.manifest.json). Không cần train hoặc tải trọng số khác.
 2. Từ root repo, tạo venv và chạy:
 
 ```powershell
