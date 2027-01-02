@@ -153,6 +153,11 @@ class ApiTest(unittest.TestCase):
         for headers in ({"Origin": "http://la.example"}, {"Host": "la.example"}):
             self.assertEqual(self.post(headers=headers), (403, "FORBIDDEN"))
 
+    def test_rejection_reads_whole_body(self):
+        big = jpeg() + b"0" * 1_500_000
+        for _ in range(20):  # trả lời khi chưa đọc hết thì khoảng 4/10 lần bị ngắt kết nối trên Windows
+            self.assertEqual(self.post(big, {"Origin": "http://la.example"}), (403, "FORBIDDEN"))
+
     def test_bad_images(self):
         for image in (jpeg(kind="PNG"), b"khong phai anh", jpeg()[:200]):
             self.assertEqual(self.post(image), (415, "INVALID_IMAGE"))
