@@ -1,10 +1,10 @@
 # AI Smart Traffic Control
 
-An **IoT-based intelligent traffic control system** that uses computer vision to monitor traffic density and dynamically adjust traffic light timing.
+An **IoT-based intelligent traffic control system** that uses computer vision to count vehicles on each road and adjust the green time of the traffic lights.
 
 This project is developed as a university IoT course project with the goal of exploring how **AI, IoT, and real-time traffic monitoring** can be combined to improve traffic flow at intersections.
 
-> **Status:** In Development
+> **Status:** In development. The AI, backend and dashboard work together with simulated lights. The NodeMCU and its lights have been tested with the backend, but not yet with live AI counts.
 
 ---
 
@@ -12,22 +12,21 @@ This project is developed as a university IoT course project with the goal of ex
 
 Traditional traffic lights usually operate using fixed timing cycles, which may be inefficient when traffic density changes throughout the day.
 
-This project proposes a smart traffic control system capable of:
+This project is a smart traffic control system that:
 
-- Capturing traffic data from cameras or sensors.
-- Detecting and counting vehicles in real time.
-- Estimating traffic density for each direction.
-- Dynamically adjusting traffic light duration.
-- Sending traffic information through an IoT system.
-- Monitoring the system through a dashboard.
+- Takes pictures from a camera, a photo or a video file.
+- Detects vehicles and counts them on each road.
+- Adjusts the green time according to those counts.
+- Controls a physical traffic-light model through a NodeMCU.
+- Shows the lights, counts and history on a web dashboard.
 
-The initial implementation focuses on a **single smart intersection**, with the architecture designed to allow future expansion to multiple intersections.
+It controls **one intersection with two roads**, A and B.
 
 ---
 
 ## 🚀 Getting Started
 
-The backend, dashboard and manual control can be tried **without any hardware**. The backend only needs Python 3.9 or later, with no extra packages.
+The backend, dashboard and manual control can be tried **without any hardware**. The backend only needs Python 3.9 or later, with no extra packages. Vehicle counting needs the separate [AI Engine](#run-the-ai-engine).
 
 ### Run the simulation
 
@@ -51,6 +50,31 @@ On Windows you can also double-click `run_simulation.bat`. Then:
 
 `--lan` uses plain HTTP, so only use it on a trusted network.
 
+### Run the AI Engine
+
+This needs Python 3.11. The YOLO11-S model is already in the repository. In PowerShell, from the repository root, install it once:
+
+```powershell
+py -3.11 -m venv ai/.venv
+.\ai\.venv\Scripts\python.exe -m pip install -r ai/engine/analyze/requirements.txt
+```
+
+Start the AI Engine with the counting regions for the demo clips and keep the window open:
+
+```powershell
+.\ai\.venv\Scripts\python.exe -m ai.engine.analyze.serve --cameras ai/engine/analyze/cameras.demo-clip.json
+```
+
+In a second window, start the backend:
+
+```powershell
+python backend/server.py --ai http://127.0.0.1:8001
+```
+
+Log in, choose **Video** and open `uit_conghoa_uttich_1715_s350_e370.mp4` from `ai/dataset/test/vietnam_raw/clips/`. In this clip, roads A and B are the two sides of one divided road, not two crossing roads.
+
+Counting regions belong to one camera angle. For any other video or camera, draw new ones as described in the [AI Engine guide](ai/engine/analyze/README.md).
+
 ### Run with the real lights (demo checklist)
 
 First-time setup is under [Hardware](#hardware-nodemcu-v3-esp8266). After that, for every test or demo:
@@ -58,16 +82,17 @@ First-time setup is under [Hardware](#hardware-nodemcu-v3-esp8266). After that, 
 1. **Phone:** turn on the hotspot. Use the **2.4 GHz** band and the same name and password as `SHARED_WIFI_NAME` and `SHARED_WIFI_PASS` in `secrets.h`. The NodeMCU cannot see 5 GHz networks.
 2. **Laptop:** connect to that hotspot.
 3. **NodeMCU:** plug in the power. All six lamps light up one after another, then the light cycle starts. It joins the hotspot after about 10 seconds.
-4. **Backend:** run this and keep the window open:
+4. **AI Engine:** start it as shown [above](#run-the-ai-engine). Skip this step for manual control only.
+5. **Backend:** run this and keep the window open. Leave out `--ai` if the AI Engine is not running:
 
    ```bash
-   python backend/server.py --device auto
+   python backend/server.py --device auto --ai http://127.0.0.1:8001
    ```
 
-5. **Dashboard:** open `http://127.0.0.1:8000`, wait for **Thiết bị: NodeMCU**, then log in with the PIN from `backend/data/config.json`.
-6. **Camera (optional):** turn on the camera and choose the laptop webcam or the phone.
+6. **Dashboard:** open `http://127.0.0.1:8000`, wait for **Thiết bị: NodeMCU**, then log in with the PIN from `backend/data/config.json`.
+7. **Picture source:** open the demo video. A live camera can be used instead, but it needs its own counting regions and has not been tested with the AI yet.
 
-To stop, press `Ctrl+C` in the backend window. The lights keep running on their own.
+To stop, press `Ctrl+C` in both windows. The lights keep running on their own.
 
 | Problem | What to check |
 | --- | --- |
@@ -76,6 +101,7 @@ To stop, press `Ctrl+C` in the backend window. The lights keep running on their 
 | It still does not join | Disconnect every device from the `DenGiaoThong` Wi-Fi; the NodeMCU stops looking for the hotspot while one is connected |
 | No hotspot available | Connect the laptop to `DenGiaoThong` and use `--device http://192.168.4.1` |
 | `NodeMCU trả lỗi 401` | `DEVICE_KEY` in `secrets.h` must equal `device_key` in `backend/data/config.json` |
+| No vehicle counts appear | The AI Engine window is open, the backend was started with `--ai`, and an operator is logged in |
 | Port 8000 is already in use | Close the other backend window, or add `--port 8010` |
 | `python` is not found on Windows | Use `py` instead, or a specific version such as `py -3.11` |
 
@@ -105,7 +131,7 @@ With `--ai`, and while an operator is logged in, the browser sends about two JPE
 
 ### Automatic timing
 
-The operator can enter the green time for each road (5–120 seconds, 12 by default). It takes effect immediately and is kept after a restart.
+The operator can enter the green time for each road (5–120 seconds, 12 by default). It is kept after a restart. With AI counts it applies from the next green; without them it also changes the current green.
 
 ```text
 green = seconds set for this road + 2 × (vehicles on this road) − (vehicles on the other road) ÷ 2
@@ -113,7 +139,7 @@ green = seconds set for this road + 2 × (vehicles on this road) − (vehicles o
 limited to 8–30 seconds, widened if the set time is outside that range
 ```
 
-If no vehicle count arrives for 5 seconds, each road uses exactly the seconds set by the operator.
+The green time is fixed when the light turns green, so new counts affect the next green, not the current one. If no vehicle count arrives for 5 seconds, each road uses exactly the seconds set by the operator.
 
 ### Backend API
 
@@ -146,12 +172,20 @@ Except for `/api/frame`, `POST` requests must be JSON. The AI key is `ai_key` in
 
 **Sharing one network with a phone.** The laptop loses Internet and the phone while it is on the NodeMCU Wi-Fi. To keep them, set `SHARED_WIFI_NAME` and `SHARED_WIFI_PASS` in `secrets.h` to a **2.4 GHz** network, such as a phone hotspot, and upload again. Connect the laptop to the same network and use `--device auto`, which searches the current network for the NodeMCU. The IP address is also printed on the serial monitor (115200 baud). The NodeMCU's own Wi-Fi stays available as a fallback.
 
-The firmware, both light modules and dashboard control have been tested on a real NodeMCU V3.
+The firmware, both light modules and dashboard control have been tested on a real NodeMCU V3. Timing from live AI counts has only been tested with simulated lights.
 
 ### Run the tests
 
+Backend and simulated lights:
+
 ```bash
 python tests/test_system.py
+```
+
+AI Engine:
+
+```powershell
+.\ai\.venv\Scripts\python.exe -m unittest discover -s ai/engine/tests
 ```
 
 ---
@@ -161,155 +195,109 @@ python tests/test_system.py
 The main objectives of the project are:
 
 1. Detect vehicles from camera/video input.
-2. Count vehicles in different traffic lanes.
-3. Estimate traffic density.
-4. Calculate appropriate traffic light timing.
-5. Control a physical traffic-light prototype using an IoT device.
-6. Monitor traffic conditions and traffic-light states in real time.
-7. Design the system so that it can be extended to multiple intersections.
+2. Count the vehicles on each road.
+3. Calculate appropriate traffic light timing.
+4. Control a physical traffic-light prototype using an IoT device.
+5. Monitor vehicle counts and traffic-light states in real time.
+6. Study how the system could be extended to multiple intersections.
 
 ---
 
-## 🏗️ Proposed System Architecture
+## 🏗️ System Architecture
 
 ```text
-Camera / Video
+Camera / Photo / Video
       │
       ▼
-Computer Vision
-Vehicle Detection
-      │
+Dashboard (browser)
+      │  about 2 JPEG frames per second
       ▼
-Vehicle Counting
-      │
-      ▼
-Traffic Density Analysis
-      │
-      ▼
-Traffic Control Algorithm
-      │
-      ├──────────────► IoT Dashboard
-      │
+Backend (laptop) ◄──── HTTP ────► AI Engine (laptop)
+      │                           detects vehicles, counts per road
+      │  vehicle counts, operator commands
       ▼
 NodeMCU V3 (ESP8266)
-      │
+      │  calculates the green time, runs the light cycle
       ▼
-Traffic Light Prototype
+Traffic-light model
 Red ─ Yellow ─ Green
 ```
+
+The AI Engine only counts vehicles. It never controls the lights. The NodeMCU runs the light cycle by itself, so the lights keep working if the laptop disconnects.
 
 ---
 
 ## 🤖 AI & Computer Vision
 
-The computer vision module is planned to detect common road vehicles such as:
+The AI Engine uses a **YOLO11-S** model fine-tuned on the UVH-26-MV dataset and exported to ONNX. It runs on a laptop CPU and detects four classes: motorcycles, cars, buses and trucks.
 
-- Cars
-- Motorcycles
-- Buses
-- Trucks
+Each road has a region drawn on the picture. A vehicle belongs to the region that contains the middle of the bottom edge of its box, and is counted once per frame.
 
-A real-time object detection model such as **YOLO** can be used for vehicle detection.
+| Result of the ONNX model on 600 validation images | Value |
+| --- | --- |
+| mAP50–95 | 69.53% |
+| mAP50 | 85.67% |
+| F1 (macro) | 75.89% |
+| Mean absolute counting error | 3.025 vehicles per image |
 
-Example:
+These images were also used to choose the model checkpoint, so they are not an independent test. YOLO11-S was chosen over DAMO-YOLO-T and RT-DETRv2-S because it had the lowest counting error. See the [AI documentation](ai/README.md) for the comparison.
 
-```text
-North Lane : 21 vehicles → High traffic
-South Lane :  7 vehicles → Low traffic
-East Lane  : 13 vehicles → Medium traffic
-West Lane  :  5 vehicles → Low traffic
-```
+Current limits:
 
-The detected traffic density will then be sent to the traffic control algorithm.
+- There is no vehicle tracking. Each frame is counted separately, so counts can change slightly between frames.
+- Vehicles hidden behind others, or in dark pictures, can be missed.
+- Traffic density levels are not calibrated, so the dashboard shows counts only. Density does not affect the lights.
 
 ---
 
 ## 🚦 Adaptive Traffic Light Control
 
-Instead of using only fixed traffic-light durations, the system will dynamically determine green-light time according to traffic conditions.
+A road with more vehicles gets a longer green, and vehicles waiting on the other road shorten it. With the default 12 seconds set for both roads:
 
-Example:
+| Vehicles on A | Vehicles on B | Green for A | Green for B |
+| --- | --- | --- | --- |
+| 0 | 0 | 12 s | 12 s |
+| 3 | 3 | 17 s | 17 s |
+| 2 | 10 | 11 s | 30 s |
 
-```text
-High traffic density
-→ Longer green-light duration
+The formula is under [Automatic timing](#automatic-timing). Safety and fairness rules:
 
-Low traffic density
-→ Shorter green-light duration
-```
-
-The control algorithm must also consider safety constraints such as:
-
-- Minimum green-light duration
-- Maximum green-light duration
-- Yellow-light transition time
-- Avoiding conflicting green signals
-- Fairness between traffic directions
-- Preventing one lane from waiting indefinitely
+- The green time has a minimum and a maximum.
+- The two roads take turns in automatic mode, so neither waits indefinitely.
+- Every change goes through 3 seconds of yellow and 1 second of all-red, so both roads are never green together.
+- Without recent counts, the lights use the seconds set by the operator.
 
 ---
 
 ## 🌐 IoT Integration
 
-The IoT layer connects the traffic analysis system with the traffic-light controller and monitoring interface.
-
-Possible communication architecture:
-
-```text
-AI Processing
-     │
-     ▼
-MQTT / HTTP
-     │
-     ▼
-IoT Controller
-     │
-     ├── Traffic Lights
-     │
-     └── Dashboard
-```
-
-The current implementation uses **HTTP** and a **NodeMCU V3 (ESP8266)**. The controller runs the light cycle by itself, so the lights keep working if the laptop disconnects.
+The backend and the **NodeMCU V3 (ESP8266)** communicate over **HTTP** on the same Wi-Fi network. The backend sends vehicle counts, green times and operator commands, and reads the light state back. Requests to the NodeMCU are protected by a device key.
 
 ---
 
 ## 📊 Dashboard
 
-The monitoring dashboard is planned to display:
+The dashboard shows:
 
-- Number of detected vehicles
-- Traffic density for each direction
-- Current traffic-light state
-- Remaining traffic-light time
-- Current system status
-- Historical traffic information
+- The camera, photo or video being analysed
+- Number of vehicles on each road
+- Current light and remaining time
+- Connection state of the lights and the AI
+- Event history, with CSV download
 
-Example:
-
-```text
-Intersection Status
-
-North
-Vehicles: 24
-Density : HIGH
-Light   : GREEN
-Time    : 35s
-
-East
-Vehicles: 8
-Density : LOW
-Light   : RED
-```
+After logging in with the PIN, the operator can also control the lights and set the green times.
 
 ---
 
-## 🛠️ Planned Technologies
+## 🛠️ Technologies
 
 ### AI / Computer Vision
 
-- Python
+- Python 3.11
+- YOLO11-S
+- ONNX Runtime (CPU)
 - OpenCV
-- YOLO
+- FastAPI
 
 ### IoT
 
@@ -319,7 +307,6 @@ Light   : RED
 ### Communication
 
 - HTTP / REST API
-- MQTT (possible future extension)
 
 ### Dashboard
 
@@ -330,74 +317,46 @@ Light   : RED
 
 ## 🔄 System Workflow
 
-```text
-1. Capture traffic video
-        ↓
-2. Detect vehicles
-        ↓
-3. Count vehicles
-        ↓
-4. Calculate traffic density
-        ↓
-5. Determine traffic-light timing
-        ↓
-6. Send command to IoT controller
-        ↓
-7. Control traffic-light prototype
-        ↓
-8. Update monitoring dashboard
-        ↓
-9. Repeat
-```
+1. The browser takes a frame from the camera, photo or video.
+2. The backend sends the frame to the AI Engine.
+3. The AI Engine detects the vehicles and counts them on each road.
+4. The backend sends the counts to the lights.
+5. When a road turns green, its green time is calculated from the latest counts.
+6. The dashboard shows the new state, and the process repeats.
 
 ---
 
-## ✅ Expected Results
+## ✅ Results So Far
 
-At the end of the project, the system is expected to demonstrate the following scenario:
+With the demo clip, simulated lights and 12 seconds set for both roads, road A had fewer vehicles and got 8 seconds of green. Road B had more and got 30 seconds.
 
-```text
-Camera captures traffic
-        ↓
-AI detects vehicles
-        ↓
-System counts vehicles
-        ↓
-Traffic density is calculated
-        ↓
-Green-light duration is adjusted
-        ↓
-IoT controller changes the traffic light
-        ↓
-Dashboard displays the updated information
-```
-
-A successful prototype should be able to demonstrate how traffic-light timing changes when the number of vehicles in each direction changes.
+The same test with the real NodeMCU and lights has not been done yet.
 
 ---
 
 ## 🔬 Research Questions
 
-This project also focuses on answering the following questions:
+This project also looks at the following questions:
 
 ### 1. Which algorithm can be used to detect and count vehicles from cameras in real time?
 
-The project will investigate real-time computer vision approaches for vehicle detection and counting.
+Three models were trained and compared: YOLO11-S, DAMO-YOLO-T and RT-DETRv2-S. YOLO11-S had the lowest counting error and is the one in use. RT-DETRv2-S had the highest mAP. See the [comparison](ai/README.md).
 
 ### 2. What factors should be considered when automatically adjusting traffic signals?
 
-Factors may include:
+The system currently considers:
 
-- Traffic density
-- Number of vehicles
-- Waiting time
-- Minimum/maximum green-light duration
-- Intersection safety
-- Traffic fairness
+- Number of vehicles on each road
+- Green time set by the operator
+- Minimum and maximum green time
+- Yellow and all-red time for safety
+- Taking turns, so that neither road waits indefinitely
+
+It does not measure how long each vehicle has waited.
 
 ### 3. How can the system be scaled to multiple intersections across a city?
 
-The project will explore a scalable architecture where multiple IoT traffic controllers communicate with a centralized or distributed monitoring system.
+This is not implemented. One possible design gives each intersection its own controller, which keeps running by itself, and connects all controllers to a central monitoring system.
 
 ---
 
@@ -408,7 +367,9 @@ Possible future extensions include:
 - Multiple-intersection coordination
 - Emergency vehicle priority
 - Pedestrian detection
-- Vehicle tracking
+- Vehicle tracking, such as ByteTrack
+- Calibrated traffic density levels
+- MQTT communication
 - Traffic congestion prediction
 - Historical traffic analytics
 - Edge AI deployment
@@ -418,10 +379,16 @@ Possible future extensions include:
 
 ## 📁 Project Structure
 
-The repository structure will evolve during development.
-
 ```text
 ai-smart-traffic-control/
+├── ai/
+│   ├── benchmark/                  # Model comparison, results and the ONNX model
+│   ├── dataset/                    # Dataset settings, test images and clips
+│   ├── engine/
+│   │   ├── analyze/                # AI Engine used by the backend
+│   │   ├── yolo_demo/              # Standalone detection demo
+│   │   └── tests/
+│   └── training/                   # Model source and licences
 ├── backend/
 │   ├── controller.py               # Traffic-light logic used by the simulation
 │   └── server.py                   # API, operator login, history, device connection
@@ -431,11 +398,10 @@ ai-smart-traffic-control/
 │   └── traffic_light_controller/   # NodeMCU firmware (PlatformIO)
 ├── tests/
 │   └── test_system.py
+├── AI_ENGINE.md                    # API between the backend and the AI Engine
 ├── run_simulation.bat
 └── README.md
 ```
-
-Planned: `ai/` for vehicle detection and counting, `docs/` for reports.
 
 ---
 
@@ -463,17 +429,19 @@ Team members and responsibilities will be updated as development progresses.
 
 ## 📝 Development Status
 
-- [ ] System architecture
-- [ ] Vehicle detection
-- [ ] Vehicle counting
-- [ ] Traffic density estimation
-- [x] Adaptive traffic-light algorithm (vehicle counts tested in simulation only)
+- [x] System architecture
+- [x] Vehicle detection (YOLO11-S, ONNX)
+- [x] Vehicle counting for each road
+- [x] Adaptive traffic-light algorithm (AI counts tested with simulated lights only)
 - [x] IoT communication (tested on a NodeMCU V3)
 - [x] Traffic-light hardware prototype (breadboard)
 - [x] Monitoring dashboard and manual control
-- [ ] System integration
-- [ ] Testing and evaluation
-- [ ] Final documentation
+- [x] AI, backend and dashboard integration (simulated lights)
+- [ ] Full integration with AI counts and the real lights
+- [ ] Long continuous run and final evaluation
+- [ ] Final report
+
+Traffic density levels are not part of the current system.
 
 ---
 
