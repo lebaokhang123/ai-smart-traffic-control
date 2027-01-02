@@ -44,8 +44,8 @@ ONNX so với checkpoint gốc: 166/166 box tương đương trên 12 ảnh tạ
 
 ### Chạy demo trên laptop/PC (Python 3.11, CPU)
 
-1. Nhận **đúng artifact ONNX đã nghiệm thu** và manifest từ người phụ trách AI qua kênh bàn giao riêng; repo preview lưu thông số và báo cáo, chưa chứa trọng số nếu quyền phân phối chưa được chốt.
-2. Từ root của repo, đặt hai tệp vào `ai/benchmark/outputs/yolo11s_demo/` (thư mục local được Git ignore), tên `yolo11s_fp32_640.onnx` và `yolo11s_fp32_640.manifest.json`. Kiểm tra SHA-256 trước khi chạy.
+1. Artifact ONNX đã nghiệm thu và manifest nằm tại [thư mục bàn giao](benchmark/outputs/yolo11s_demo/). Mã nguồn tương ứng và thông tin giấy phép: [YOLO11-S source](training/yolo11s_source/).
+2. Sau khi clone/pull, kiểm tra hai tệp `yolo11s_fp32_640.onnx` và `yolo11s_fp32_640.manifest.json` đã có tại `ai/benchmark/outputs/yolo11s_demo/`. Kiểm tra SHA-256 trước khi chạy. Chỉ hai artifact bàn giao này được theo dõi trong Git; các output thử nghiệm khác vẫn bị ignore.
 3. Cài môi trường bằng PowerShell (không cần training, Colab, API trả phí):
 
 ```powershell
