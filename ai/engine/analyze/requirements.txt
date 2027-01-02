@@ -1,0 +1,2 @@
+-r ../yolo_demo/requirements-demo.txt
+python-multipart==0.0.37

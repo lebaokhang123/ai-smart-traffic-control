@@ -2,7 +2,7 @@
 
 **Đặc tả đề xuất v1.0 · 29/12/2026 · Dành cho nhóm tích hợp**
 
-Backend có thể dùng ngay JSON bên dưới làm dữ liệu giả lập. API chưa triển khai. Cần thống nhất địa chỉ dịch vụ, cách xác thực nội bộ và vùng quan sát trước khi nối camera thật.
+Backend có thể dùng ngay JSON bên dưới làm dữ liệu giả lập. API đã có bản chạy được tại [ai/engine/analyze](ai/engine/analyze/README.md), chưa gồm ByteTrack. Cần thống nhất địa chỉ dịch vụ, cách xác thực nội bộ và vùng quan sát trước khi nối camera thật.
 
 ## 1. Ai làm gì?
 

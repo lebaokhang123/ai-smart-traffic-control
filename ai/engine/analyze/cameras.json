@@ -1,0 +1,13 @@
+{
+  "cameras": [
+    {
+      "intersection_id": "INT_01",
+      "camera_id": "CAM_01",
+      "version": "mau-chia-doi-chua-hieu-chinh",
+      "directions": {
+        "north": {"polygon": [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], "capacity": null},
+        "east": {"polygon": [[0.5, 0], [1, 0], [1, 1], [0.5, 1]], "capacity": null}
+      }
+    }
+  ]
+}
