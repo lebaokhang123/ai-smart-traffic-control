@@ -67,7 +67,7 @@ curl.exe -X POST http://127.0.0.1:8765/api/detect -H "Content-Type: image/jpeg" 
 
 ## 4. Hợp nhất trận pháp | Ghép vào Backend
 
-- Đọc [hợp đồng AI Engine v1](../AI_ENGINE.md) và [đề xuất adapter Backend](engine/BACKEND_ADAPTER_PROPOSAL.md). `POST /v1/analyze` là **đặc tả đề xuất**, chưa phải endpoint demo đã triển khai.
+- Đọc [hợp đồng AI Engine v1](../AI_ENGINE.md) và [đề xuất adapter Backend](engine/BACKEND_ADAPTER_PROPOSAL.md). `POST /v1/analyze` chạy bằng [dịch vụ riêng](engine/analyze/README.md), khác với API demo ở trên.
 - Backend nhận frame có camera_id, stream_id, frame_id và observed_at, gọi inference; ánh xạ ROI theo camera/hướng. Dùng điểm giữa cạnh đáy bbox để đếm xe hiện diện; ByteTrack là hướng tích hợp tiếp theo, chưa có trong demo. Không cộng xe qua frame, tránh đếm trùng camera.
 - Ánh xạ hướng north/east/south/west → a/b bằng cấu hình thực tế; không hard-code. Backend hiện nhận JSON `{"a": int, "b": int}` ở `/api/ai/count`, có giới hạn MAX_CARS=40 và xác thực nội bộ. Không ép giá trị vượt giới hạn thành 40 hoặc thiếu quan sát thành 0. Không đưa khóa xác thực vào Git.
 - Quan sát quá 3s hoặc sai phiên/thứ tự phải bỏ; nếu ROI chưa hiệu chỉnh, báo uncalibrated; không biến thành tín hiệu điều khiển. Nhóm xác nhận mapping, capacity, quy tắc fallback và kiểm thử mô phỏng an toàn trước ghép ESP.
