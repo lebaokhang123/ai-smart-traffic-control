@@ -1,0 +1,13 @@
+{
+  "cameras": [
+    {
+      "intersection_id": "INT_01",
+      "camera_id": "CAM_01",
+      "version": "clip-cong-hoa-ut-tich-r1",
+      "directions": {
+        "north": {"polygon": [[0, 0.62], [0.46, 0.62], [0.41, 1], [0, 1]], "capacity": null},
+        "east": {"polygon": [[0.51, 0.62], [0.85, 0.62], [1, 0.85], [1, 1], [0.53, 1]], "capacity": null}
+      }
+    }
+  ]
+}

@@ -30,6 +30,16 @@ python backend/server.py --ai http://127.0.0.1:8001
 
 Phần `{"version", "directions"}` của một camera dùng cùng định dạng với nút "Nạp cấu hình ROI" trong [bản demo](../yolo_demo/README.md), nên có thể xem thử vùng trên ảnh ở đó. Sửa xong thì khởi động lại dịch vụ.
 
+## Demo bằng clip khi không dùng được camera
+
+`cameras.demo-clip.json` có sẵn vùng cho 4 clip Cộng Hòa – Út Tịch trong `ai/dataset/test/vietnam_raw/clips/`. Đường A (`north`) là phía trái dải phân cách, đường B (`east`) là phía phải.
+
+```powershell
+.\ai\.venv\Scripts\python.exe -m ai.engine.analyze.serve --cameras ai/engine/analyze/cameras.demo-clip.json
+```
+
+Chạy backend với `--ai http://127.0.0.1:8001`, đăng nhập, chọn **Video** rồi mở `uit_conghoa_uttich_1715_s350_e370.mp4`. Clip này có hai đường chênh nhau rõ nhất: với thời gian đặt sẵn 12 giây, khi chạy thử đường A được 8 giây xanh và đường B được 30 giây.
+
 ## Khác với đặc tả
 
 - Camera đang bận trả 503 `ENGINE_UNAVAILABLE`, gửi lại bằng ảnh mới.

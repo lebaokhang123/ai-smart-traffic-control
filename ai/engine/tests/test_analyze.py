@@ -51,7 +51,8 @@ class RegionTest(unittest.TestCase):
         self.assertEqual(count_directions([box(50, 60)], 100, 100, small)["north"]["count"], 1)
 
     def test_config(self):
-        load_cameras(Path(__file__).resolve().parents[1] / "analyze" / "cameras.json")
+        for name in ("cameras.json", "cameras.demo-clip.json"):
+            load_cameras(Path(__file__).resolve().parents[1] / "analyze" / name)
         good = {"intersection_id": "I", "camera_id": "C", "version": "v", "directions": {"north": {"polygon": LEFT}}}
         bad = [{"cameras": []}, {}, {"cameras": [good, good]}, {"cameras": [{**good, "directions": {}}]}]
         for region in ({"polygon": LEFT[:2]}, {"polygon": [[0, 0], [2, 0], [1, 1]]}, {"polygon": LEFT, "capacity": 0}, {}):
