@@ -43,13 +43,18 @@ def unavailable(message):
     return ApiError(503, "ENGINE_UNAVAILABLE", message, retryable=True)
 
 
-async def read_form(request):
-    """Trả (các trường chữ, ảnh JPEG)."""
+async def read_body(request):
+    """Đọc hết dữ liệu trước khi trả lời; trả lời sớm thì Windows có thể ngắt kết nối, Backend không thấy mã lỗi."""
     length = request.headers.get("content-length", "")
     if not re.fullmatch(r"[0-9]{1,15}", length):
         raise invalid("Cần Content-Length.")
     if int(length) > MAX_BODY:
         raise ApiError(413, "IMAGE_TOO_LARGE", "Ảnh vượt giới hạn 2 MiB.")
+    await request.body()  # Starlette giữ lại để request.form() đọc tiếp
+
+
+async def read_form(request):
+    """Trả (các trường chữ, ảnh JPEG)."""
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "multipart/form-data":
         raise invalid("Yêu cầu phải là multipart/form-data.")
     try:
@@ -143,6 +148,7 @@ def create_app(detector, cameras, model_version):
     @app.post("/v1/analyze")
     async def analyze(request: Request):
         start = time.perf_counter()
+        await read_body(request)
         # Chỉ Backend cùng máy được gọi; trang web lạ trong trình duyệt thì không.
         if not LOOPBACK.fullmatch(request.headers.get("host", "")) or "origin" in request.headers:
             return JSONResponse({"error": {"code": "FORBIDDEN", "message": "Chỉ nhận yêu cầu từ Backend cùng máy.",
